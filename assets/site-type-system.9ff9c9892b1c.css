@@ -1,0 +1,277 @@
+/* Sistema tipográfico global: técnico e acolhedor, com títulos editoriais e leitura confortável. */
+:root {
+  --sans: "Poppins", system-ui, sans-serif;
+  --serif: "Poppins", system-ui, sans-serif;
+  --type-body: 18px;
+  --type-secondary: 17px;
+  --type-label: 16px;
+  --type-meta: 14px;
+}
+
+body, body * { font-family: var(--sans) !important; }
+body { font-size: var(--type-body); line-height: 1.6; }
+body h1, body h2, body h3, body h4 { font-weight: 600; letter-spacing: -.025em; }
+body p { line-height: 1.7; }
+button, input, select, textarea { font-size: var(--type-secondary); }
+
+/* Navegação e elementos persistentes do site. */
+.operational-ribbon { font-size: 13px; line-height: 1.5; }
+.brand-service-line,
+.operational-ribbon [data-mode-title],
+.operational-ribbon [data-mode-description] { font-size: 13px; }
+.site-header .primary-nav,
+.site-header .primary-nav a { font-size: 16px; }
+.site-header .nav-admin,
+.site-header .nav-admin-real { font-size: 15px !important; letter-spacing: 0; text-transform: none; }
+.site-header .header-cta { font-size: 16px; letter-spacing: .015em; }
+.site-footer .footer-links { font-size: 15px; line-height: 1.6; }
+.site-footer .footer-bottom { font-size: 14px; line-height: 1.6; }
+.mobile-menu-toggle { min-width: 48px; min-height: 48px; }
+
+/* Homepage and product discovery. */
+.home-refresh .hero .eyebrow,
+.home-refresh .category-index,
+.product-brand,
+.product-price-block .price-label,
+.product-badge,
+.modality-note,
+.image-caption,
+.legacy-tag { font-size: 13px; line-height: 1.5; }
+.home-refresh .hero-copy,
+.home-refresh .category-card p,
+.home-refresh .section-head p,
+.home-refresh .service-banner p,
+.home-refresh .official-story p,
+.product-desc,
+.product-summary,
+.product-specs,
+.empty-state,
+.legacy-route p,
+.rental-source-note,
+.source-link { font-size: 17px; line-height: 1.7; }
+.home-refresh .home-hero-note,
+.home-refresh .hero-machine-card figcaption span,
+.home-refresh .hero-machine-card .text-link { font-size: 14px; line-height: 1.5; }
+.home-refresh .hero-machine-card figcaption strong { font-size: 21px; }
+.product-price-block .product-price { font-size: 20px; }
+.catalog-field,
+.board-filters label { font-size: 14px; line-height: 1.5; letter-spacing: .025em; }
+.catalog-field input,
+.catalog-field select,
+.board-filters input,
+.board-filters select { min-height: 48px; font-size: 16px; }
+.filter-tab,
+.results-count,
+.product-card .button,
+.product-cta .button { font-size: 14px; line-height: 1.4; }
+.privacy-field label { font-size: 14px; line-height: 1.6; }
+.image-caption,.rental-source-note,.source-link { line-height: 1.6; }
+
+/* Quadro operacional: informação compacta continua legível em monitor e celular. */
+.real-board-heading p,
+.real-panel-notice,
+.real-message,
+.real-form-caption,
+.real-summary-count,
+.real-stat,
+.real-stat strong,
+.real-compact-assignee,
+.real-compact-assignee > span,
+.real-disclosure-action,
+.real-card-equipment,
+.real-card-defect,
+.real-card-solution p,
+.real-card-meta,
+.real-card-city,
+.real-whatsapp-status-slot,
+.real-whatsapp-status-label,
+.real-whatsapp-status-detail,
+.real-whatsapp-status-badge,
+.real-whatsapp-observed-note,
+.real-card-footer,
+.real-card-controls small,
+.real-solution-control small,
+.real-card-details summary,
+.real-card-manage summary,
+.real-card-manage summary > span,
+.real-card-details dl,
+.real-history-event-head,
+.real-history-event-head time,
+.real-history-changes,
+.real-history-empty-detail,
+.real-system-info,
+.real-queue-summary,
+.real-queue-tab,
+.real-queue-tab span,
+.real-queue-context,
+.real-dashboard-heading p,
+.real-dashboard-controls label,
+.real-dashboard-controls select,
+.real-dashboard-controls input,
+.real-dashboard-stat span,
+.real-chart-panel > p,
+.real-donut-panel figcaption,
+.real-donut-legend li,
+.real-donut-percent,
+.real-older-pending h3,
+.real-older-pending > div > span,
+.real-older-pending-list li,
+.real-dashboard-empty,
+.real-dashboard-warning,
+.real-stalled-note,
+.real-stalled-empty,
+.real-stalled-identity span,
+.real-stalled-list dt,
+.real-stalled-list dd { font-size: 14px; line-height: 1.55; }
+.real-mode-label,
+.real-stage-tag,
+.real-meta-label,
+.real-modality-tag,
+.real-priority-tag,
+.real-contract-tag,
+.real-compact-client-modality,
+.real-column-count,
+.real-whatsapp-status-badge { font-size: 13px; }
+.real-login-form label,
+.real-card-controls label,
+.real-dashboard-controls label { font-size: 14px; }
+.real-login-form input,
+.real-card-controls input,
+.real-card-controls select,
+.real-card-controls textarea,
+.real-filter-row input,
+.real-filter-row select,
+.real-dashboard-controls select,
+.real-dashboard-controls input { min-height: 46px; font-size: 15px; }
+.real-card-controls select { font-size: 14px; }
+
+/* Logística e quadro de leitura de OS. */
+.logistics-summary span,
+.logistics-filters label,
+.logistics-status,
+.logistics-notes,
+.logistics-region-head p,
+.logistics-columns h3 span,
+.logistics-card,
+.logistics-pill,
+.logistics-status select,
+.logistics-notes textarea,
+.logistics-overlap,
+.logistics-empty,
+.logistics-footnote { font-size: 14px; line-height: 1.55; }
+.logistics-filters select,
+.logistics-filters input,
+.logistics-status select,
+.logistics-notes textarea { min-height: 46px; font-size: 15px; }
+.orders-detail-list dt,
+.orders-updated,
+.orders-login-help { font-size: 14px; line-height: 1.55; }
+.orders-detail-list dd,
+.orders-login-form label { font-size: 15px; line-height: 1.55; }
+.orders-login-form input { min-height: 48px; font-size: 16px; }
+.operational-note { font-size: 15px; line-height: 1.65; }
+.site-header .primary-nav { gap: clamp(12px, 1.4vw, 22px); }
+
+/* Modo isolado para incorporação em outro domínio. */
+html.embed-mode .operational-ribbon,
+html.embed-mode .site-header,
+html.embed-mode .site-footer { display: none !important; }
+html.embed-mode body { min-height: 100vh; background: var(--paper, #fcfaf6); }
+html.embed-mode #app { min-height: 100vh; }
+html.embed-mode .request-page { max-width: 1120px; padding-top: 36px; padding-bottom: 52px; }
+html.embed-mode .request-intro { margin-bottom: 30px; }
+html.embed-mode .new-customer-link { margin-top: 20px; }
+
+@media (max-width: 1200px) and (min-width: 1041px) {
+  .site-header .primary-nav { gap: 10px; font-size: 14px; }
+  .site-header .primary-nav a { font-size: 14px; }
+  .site-header .nav-admin-real { font-size: 13px !important; }
+  .site-header .brand-logo-shell { width: 154px; }
+}
+
+/* Poppins é a família tipográfica compartilhada pelo site: interface e conteúdo.
+   A escala prioriza leitura confortável; metadados ficam em 14px ou mais. */
+.home-refresh .hero .eyebrow,
+.home-refresh .category-index,
+.product-brand,
+.product-price-block .price-label,
+.product-badge,
+.modality-note,
+.image-caption,
+.legacy-tag,
+.breadcrumbs,
+.hero-meta,
+.hero-index { font-size: 14px; line-height: 1.5; }
+.home-refresh .hero-copy,
+.home-refresh .category-card p,
+.home-refresh .section-head p,
+.home-refresh .service-banner p,
+.home-refresh .official-story p,
+.product-desc,
+.product-summary,
+.product-specs,
+.empty-state,
+.legacy-route p,
+.rental-source-note,
+.source-link { font-size: 17px; line-height: 1.7; }
+.home-refresh .home-hero-note,
+.home-refresh .hero-machine-card figcaption span,
+.home-refresh .hero-machine-card .text-link,
+.catalog-field,
+.board-filters label { font-size: 15px; line-height: 1.55; }
+.home-refresh .hero-machine-card figcaption strong { font-size: 22px; }
+.home-refresh .hero-actions .button,
+.product-cta .button,
+.filter-tab,
+.results-count,
+.site-header .primary-nav a { font-size: 15px; }
+
+@media (max-width: 700px) {
+  html.embed-mode .request-page { padding-top: 24px; padding-bottom: 36px; }
+  html.embed-mode .request-intro { margin-bottom: 24px; }
+  body { font-size: 16px; }
+  .operational-ribbon,
+  .brand-service-line,
+  .operational-ribbon [data-mode-title],
+  .operational-ribbon [data-mode-description] { font-size: 13px; }
+  .site-header .primary-nav a { min-height: 48px; padding: 14px 4px; font-size: 16px !important; }
+  .site-footer .footer-links { font-size: 15px; }
+  .site-footer .footer-bottom { font-size: 13px; }
+  .home-refresh .hero-copy,
+  .home-refresh .category-card p,
+  .home-refresh .section-head p,
+  .home-refresh .service-banner p,
+  .home-refresh .official-story p,
+  .product-desc,
+  .product-summary,
+  .product-specs { font-size: 17px; }
+  .home-refresh .hero-actions .button,
+  .product-cta .button { min-height: 48px; font-size: 14px; }
+  .filter-tab { min-height: 44px; font-size: 13px; }
+  .real-card-meta,
+  .real-card-footer { font-size: 13px; }
+}
+
+/* Keep the reference's clear sans-serif hierarchy at every breakpoint. */
+body h1, body h2, body h3, body h4 { font-weight: 600 !important; }
+.site-header .primary-nav,
+.site-header .primary-nav a { font-size: 16px; }
+.site-header .nav-admin,
+.site-header .nav-admin-real { font-size: 14px !important; }
+.operational-ribbon,
+.brand-service-line,
+.operational-ribbon [data-mode-title],
+.operational-ribbon [data-mode-description] { font-size: 14px; }
+@media (max-width: 1200px) and (min-width: 1041px) {
+  .site-header .primary-nav,
+  .site-header .primary-nav a { font-size: 15px; }
+  .site-header .nav-admin-real { font-size: 14px !important; }
+}
+@media (max-width: 700px) {
+  body { font-size: 17px; }
+  .site-header .primary-nav a { font-size: 16px !important; }
+  .site-footer .footer-bottom { font-size: 14px; }
+  .filter-tab,
+  .home-refresh .hero-actions .button,
+  .product-cta .button { font-size: 15px; }
+}
