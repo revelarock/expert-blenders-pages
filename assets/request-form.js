@@ -174,7 +174,7 @@
       } catch (error) {
         setStatus(status, result.message || (error.name === 'TimeoutError'
           ? 'O envio demorou. Fale com a equipe antes de enviar novamente.'
-          : 'Não foi possível confirmar o cadastro. Tente novamente mais tarde ou fale com a equipe pelo WhatsApp +55 11 95417-5547.'));
+          : 'Não foi possível confirmar o cadastro. Tente novamente mais tarde ou fale com a equipe pelo WhatsApp +55 11 91000-4223.'));
       } finally {
         button.disabled = false;
         button.textContent = 'Solicitar cadastro';
@@ -257,7 +257,7 @@
         sessionStorage.removeItem(SUBMITTED_AT_KEY);
         setStatus(status, 'Cadastro não identificado. Confira o CPF ou CNPJ informado. ');
         const embed = new URLSearchParams(location.search).get('embed') === '1' ? '?embed=1' : '';
-        status.insertAdjacentHTML('beforeend', `Ainda não é cliente? <a href="/${embed}#/clientes/novo">Faça seu cadastro aqui</a> ou fale com a equipe pelo WhatsApp (11) 95417-5547.`);
+        status.insertAdjacentHTML('beforeend', `Ainda não é cliente? <a href="/${embed}#/clientes/novo">Faça seu cadastro aqui</a> ou fale com a equipe pelo WhatsApp (11) 91000-4223.`);
         markInvalid(form, form.elements.cliente_documento);
       } else {
         setStatus(status, result.message || (error.name === 'TimeoutError'

@@ -33,7 +33,7 @@ const PRODUCTS = [
 ];
 
 
-const CONTACT_URL = 'https://wa.me/5511954175547';
+const CONTACT_URL = 'https://wa.me/5511910004223';
 let currentFilter = 'all';
 let catalogSearch = '';
 let catalogCategory = 'all';
