@@ -479,6 +479,7 @@
       ${safeMessageHTML()}
       ${stalledCallsHTML()}
       ${dashboardHTML()}
+      ${window.BlendersCalendar?.render(cards) || ''}
       <div class="real-board-summary"><h2>Ordens de serviço</h2><span class="real-summary-count">${visible.length} visível(is) · apenas dados retornados do Supabase</span></div>
       ${serviceTypeQueueHTML()}
       <p class="real-queue-context">${serviceTypeFilter === 'all' ? 'Visão conjunta · Manutenção e Implementação identificadas em cada cartão' : `Fila selecionada · ${escapeHTML(core.SERVICE_TYPES[serviceTypeFilter] || 'A classificar')}`}</p>
