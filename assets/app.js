@@ -255,14 +255,14 @@ function updateOsDisplayMode() {
 }
 function contactView(kind) {
   if (kind === 'assist') return `<section class="request-page"><div class="request-intro"><div class="eyebrow">Expert Blenders · assistência técnica</div>
-    <h1>Abra um pedido de assistência.</h1><p>Informe os dados do cliente já cadastrado e do equipamento. A equipe retornará pelo e-mail e WhatsApp informados.</p>
+    <h1>Abra um pedido de assistência.</h1><p>Informe os dados do cliente já cadastrado e do equipamento. A equipe retornará pelo WhatsApp informado (e pelo e-mail, se você informar).</p>
     <a class="new-customer-link" href="${routeHref('clientes/novo')}"><span class="new-customer-link-icon" aria-hidden="true">＋</span><span><strong>Primeiro acesso</strong><small>Digite seus dados.</small></span><span class="new-customer-link-arrow" aria-hidden="true">→</span></a></div>
     <form class="request-form" id="request-form" novalidate>
       <input class="request-honeypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <fieldset><legend>Cadastro e contato</legend><div class="request-grid">
         <label><span class="request-field-label">Nome para contato <b aria-label="obrigatório">*</b></span><input name="solicitante_nome" autocomplete="name" required maxlength="120" placeholder="Nome completo"></label>
         <label><span class="request-field-label">CPF ou CNPJ <b aria-label="obrigatório">*</b></span><input name="cliente_documento" inputmode="text" autocomplete="off" required maxlength="18" placeholder="Com ou sem pontuação"><small>Informe o documento do cliente que receberá o atendimento.</small></label>
-        <label><span class="request-field-label">E-mail <b aria-label="obrigatório">*</b></span><input name="email" type="email" autocomplete="email" required maxlength="160" placeholder="voce@exemplo.com"></label>
+        <label><span class="request-field-label">E-mail <small>(opcional)</small></span><input name="email" type="email" autocomplete="email" maxlength="160" placeholder="voce@exemplo.com"></label>
         <label><span class="request-field-label">WhatsApp com DDD <b aria-label="obrigatório">*</b></span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="(11) 99999-9999"><small>Usaremos este número para dar retorno.</small></label>
       </div></fieldset>
       <fieldset><legend>Equipamento e defeito</legend><div class="request-grid">
@@ -289,7 +289,7 @@ function contactView(kind) {
         <label><span class="request-field-label">CPF ou CNPJ <b>*</b></span><input name="cliente_documento" required maxlength="18" placeholder="Com ou sem pontuação" autocomplete="off"></label>
         <label class="request-full"><span class="request-field-label">Nome completo ou razão social <b>*</b></span><input name="cliente_nome" required maxlength="200" placeholder="Nome da pessoa ou razão social"></label>
         <label data-person-fields="juridica" hidden><span class="request-field-label">Nome fantasia</span><input name="nome_fantasia" maxlength="200" placeholder="Se houver"></label>
-        <label><span class="request-field-label">E-mail principal <b>*</b></span><input name="email" type="email" required maxlength="160" placeholder="contato@empresa.com.br"></label>
+        <label><span class="request-field-label">E-mail principal <small>(opcional)</small></span><input name="email" type="email" maxlength="160" placeholder="contato@empresa.com.br"></label>
         <label><span class="request-field-label">WhatsApp com DDD <b>*</b></span><input name="whatsapp" type="tel" required maxlength="24" placeholder="(11) 99999-9999"></label>
         <label><span class="request-field-label">Telefone comercial</span><input name="telefone_comercial" type="tel" maxlength="24" placeholder="Com DDD"></label>
         <label data-person-fields="fisica" hidden><span class="request-field-label">Data de nascimento</span><input name="data_nascimento" type="date"></label>
