@@ -2,7 +2,8 @@
   'use strict';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let month = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).format(new Date());
-  let selected = '';
+  // Abre já com o dia de hoje selecionado (fuso de São Paulo).
+  let selected = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Sao_Paulo'}).format(new Date());
   let records = [];
   const dayKey = (year, m, day) => `${year}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
   function render(cards) {

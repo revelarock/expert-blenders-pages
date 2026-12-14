@@ -497,6 +497,38 @@
       <div class="real-board-actions"><button class="button button-small button-outline" id="real-refresh" type="button">Atualizar quadro</button><a class="button button-small button-outline" href="/#/home">Voltar ao site</a></div>`;
   }
 
+  // Guarda o que o usuário estava vendo (cards/seções abertos, rolagem, campo em foco) para o quadro não "pular" a cada render.
+  function detailsKey(details) {
+    const card = details.closest('[data-real-card]')?.dataset.realCard || '';
+    return card + '|' + (details.className || '') + '|' + (details.querySelector(':scope > summary')?.textContent || '').trim().slice(0, 40);
+  }
+  function captureView(host) {
+    if (!host.querySelector('.real-kanban, [data-real-card]')) return null;
+    const open = new Map();
+    host.querySelectorAll('details').forEach(details => open.set(detailsKey(details), details.open));
+    const scrollers = [...host.querySelectorAll('.real-kanban, .real-column-stack')].map(el => [el.scrollLeft, el.scrollTop]);
+    const active = document.activeElement;
+    const focus = active && host.contains(active) && active.dataset?.realField
+      ? { field: active.dataset.realField, id: active.dataset.requestId } : null;
+    return { open, scrollers, x: window.scrollX, y: window.scrollY, focus };
+  }
+  function restoreView(host, view) {
+    if (!view) return;
+    host.querySelectorAll('details').forEach(details => {
+      const key = detailsKey(details);
+      if (view.open.has(key)) details.open = view.open.get(key);
+    });
+    [...host.querySelectorAll('.real-kanban, .real-column-stack')].forEach((el, i) => {
+      const pos = view.scrollers[i];
+      if (pos) { el.scrollLeft = pos[0]; el.scrollTop = pos[1]; }
+    });
+    window.scrollTo(view.x, view.y);
+    if (view.focus) {
+      const el = [...host.querySelectorAll('[data-real-field]')].find(node => node.dataset.realField === view.focus.field && node.dataset.requestId === view.focus.id);
+      if (el && !el.disabled) el.focus({ preventScroll: true });
+    }
+  }
+
   function render() {
     if (!isRealRoute()) return;
     const host = document.getElementById('real-kanban-root');
@@ -516,7 +548,9 @@
     } else if (state === 'loadError') {
       host.innerHTML = errorHTML();
     } else if (state === 'admin') {
+      const view = captureView(host);
       host.innerHTML = boardHTML();
+      restoreView(host, view);
     } else {
       host.innerHTML = errorHTML();
     }
@@ -893,7 +927,7 @@
     }
   }
 
-  async function loadCards() {
+  async function loadCards({ silent = false } = {}) {
     if (!client || !core || !session?.user?.id || authorizedUserId !== session.user.id || state !== 'admin') return;
     const revision = ++activeCardLoads;
     const currentAuthRevision = authRevision;
@@ -901,11 +935,14 @@
     if (!isRealRoute()) return;
       const currentUserId = session.user.id;
       const statusRevision = invalidateWhatsAppStatus('loading');
-      state = 'loadingCards';
-      cards = [];
-      customerRevenueById = new Map();
-      customerRevenueState = 'idle';
-      render();
+      // silent: relê do banco sem trocar o quadro pela tela de carregamento (mantém cards abertos e rolagem).
+      if (!silent) {
+        state = 'loadingCards';
+        cards = [];
+        customerRevenueById = new Map();
+        customerRevenueState = 'idle';
+        render();
+      }
     try {
       const response = await client
         .from(core.CARD_TABLE)
@@ -1025,8 +1062,9 @@
       feedback = { tone: 'success', text: 'Atualização confirmada pelo Supabase. O histórico será relido do trigger do banco.' };
       savingRequests.delete(requestId);
       state = 'admin';
+      cards = cards.map(row => String(row.request_id) === String(requestId) ? { ...row, ...data } : row);
       render();
-      await loadCards();
+      await loadCards({ silent: true });
     } catch {
       if (!currentUpdate()) return;
       savingRequests.delete(requestId);
