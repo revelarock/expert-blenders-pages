@@ -72,3 +72,15 @@
 .real-compact-client-modality[data-client-modality="avulso"], .real-contract-tag[data-client-modality="avulso"] { background: #f6ece1; color: #8a4f22; }
 .real-service-type-tag[data-service-type="implementacao"] { border-color: #ecd9c4; background: #fbf3ea; color: #8a4f22; }
 #real-kanban-root .real-queue-tab[data-real-service-type-filter="implementacao"], #real-kanban-root .real-queue-tab[data-orders-type="implementacao"] { border-bottom-color: #c99a6b; }
+
+/* Campo de senha com botão de olho e link "Esqueci minha senha" (logins do painel) */
+.pw-field { position: relative; display: block; }
+.pw-field input { width: 100%; padding-right: 46px !important; }
+.pw-toggle { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: #5d6978; cursor: pointer; }
+.pw-toggle:hover { background: #f1f3f5; color: #26374a; }
+.pw-toggle:focus-visible { outline: 3px solid #4284c466; outline-offset: 1px; }
+.pw-forgot { justify-self: start; margin-top: -6px; padding: 2px 0; border: 0; background: none; color: #8a5a3c; font: inherit; font-size: .85rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.pw-forgot:hover { color: #5c3a24; }
+.pw-forgot:disabled { opacity: .6; cursor: wait; }
+.orders-login-form .pw-forgot { grid-column: 1 / -1; margin-top: 0; }
+.real-message[data-tone="success"] { border-color: #cfe6d4; background: #f3fbf5; color: #2f6b3d; }

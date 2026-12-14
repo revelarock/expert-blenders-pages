@@ -34,6 +34,7 @@
   let stageFilter = 'all';
   let priorityFilter = 'all';
   let serviceTypeFilter = 'all';
+  let lastLoginEmail = '';
   let dashboardFilters = { period: 'all', anchor: '', serviceType: 'all' };
   let profileChecks = new Map();
   let activeCardLoads = 0;
@@ -89,7 +90,7 @@
     if (!title || !description) return;
     if (realMode) {
       title.textContent = 'ORDEM DE SERVIÇO';
-      description.textContent = 'Dados Supabase · acesso administrativo';
+      description.textContent = 'Banco de dados · acesso administrativo';
     } else {
       title.textContent = 'ATENDIMENTO E ORDENS DE SERVIÇO';
       description.textContent = 'Painel interno com acesso restrito';
@@ -98,7 +99,7 @@
 
   function headerHTML(title, description, showLogout = false) {
     return `<header class="real-board-header">
-      <div class="real-board-heading"><div><span class="real-mode-label">Acesso administrativo · Supabase Auth</span>
+      <div class="real-board-heading"><div><span class="real-mode-label">Acesso administrativo · Banco de dados</span>
         <h1>${escapeHTML(title)}</h1><p>${escapeHTML(description)}</p></div></div>
       <div class="real-board-actions"><a class="button button-small button-outline" href="/#/admin/logistica">Planejar rotas</a><a class="button button-small button-outline" href="/#/home">Voltar ao site</a>
         ${showLogout ? '<button class="button button-small" type="button" id="real-logout">Sair</button>' : ''}</div>
@@ -112,22 +113,23 @@
 
   function commonNoticeHTML() {
     return `<div class="real-panel-notice"><strong>Integração de entrada pendente de validação em produção.</strong>
-      Este painel consulta a Data API HTTPS do Supabase somente após validar sessão e perfil admin. Não chama a fila Docker nem executa o n8n, não envia mensagens e não cria OS.
+      Este painel consulta a Data API HTTPS do banco de dados somente após validar sessão e perfil admin. Não chama a fila Docker nem executa o n8n, não envia mensagens e não cria OS.
       A publicação do workflow de homologação sem execuções registradas não comprova ingestão de produção. As OS exibidas são exclusivamente as retornadas pela tabela existente.
-      As políticas RLS e os privilégios de coluna do Supabase continuam sendo a barreira de segurança; a verificação no navegador não os substitui.</div>`;
+      As políticas RLS e os privilégios de coluna do banco de dados continuam sendo a barreira de segurança; a verificação no navegador não os substitui.</div>`;
   }
 
   function loginHTML() {
-    return `${headerHTML('Quadro de ordens de serviço', 'Entre com uma conta existente do Supabase. A tela exige sessão válida e perfil public.profiles.role = admin; sem isso, nenhum cartão é consultado.')}
+    return `${headerHTML('Quadro de ordens de serviço', 'Entre com uma conta existente do banco de dados. A tela exige sessão válida e perfil public.profiles.role = admin; sem isso, nenhum cartão é consultado.')}
       ${commonNoticeHTML()}${safeMessageHTML()}
       <section class="real-login-card" aria-labelledby="real-login-title">
         <span class="real-mode-label">Acesso restrito · somente admin</span>
         <h2 id="real-login-title">Entrar no painel</h2>
-        <p>Use o email e a senha de uma conta já cadastrada no Supabase Auth. O painel não oferece cadastro de usuário.</p>
+        <p>Use o email e a senha de uma conta já cadastrada no banco de dados. O painel não oferece cadastro de usuário.</p>
         <form class="real-login-form" id="real-admin-login" autocomplete="on">
-          <label for="real-login-email">Email<input id="real-login-email" name="email" type="email" autocomplete="username" required></label>
-          <label for="real-login-password">Senha<input id="real-login-password" name="password" type="password" autocomplete="current-password" required></label>
-          <button class="button" type="submit" id="real-login-submit">Entrar com Supabase Auth</button>
+          <label for="real-login-email">Email<input id="real-login-email" name="email" type="email" autocomplete="username" value="${escapeHTML(lastLoginEmail)}" required></label>
+          <label for="real-login-password">Senha<span class="pw-field"><input id="real-login-password" name="password" type="password" autocomplete="current-password" required>${window.BlendersPasswordToggle?.() || ''}</span></label>
+          <button class="pw-forgot" type="button" id="real-forgot-password">Esqueci minha senha</button>
+          <button class="button" type="submit" id="real-login-submit">Entrar</button>
           <p class="real-form-caption">A senha não é salva pelo aplicativo. Somente a sessão de autenticação é persistida pela SDK; dados de OS não são salvos localmente.</p>
         </form>
         <div class="real-recovery-box">
@@ -145,19 +147,19 @@
     return `${headerHTML('Definir senha do painel', 'Crie uma senha para concluir o acesso administrativo.')}
       ${commonNoticeHTML()}${safeMessageHTML()}
       <section class="real-login-card" aria-labelledby="real-password-update-title">
-        <span class="real-mode-label">Link de recuperação validado · Supabase Auth</span>
+        <span class="real-mode-label">Link de recuperação validado · Banco de dados</span>
         <h2 id="real-password-update-title">Escolha sua senha</h2>
         <p>Use uma senha exclusiva com pelo menos 10 caracteres. Depois de salvar, o painel validará seu perfil administrativo.</p>
         <form class="real-login-form" id="real-admin-password-update" autocomplete="new-password">
-          <label for="real-new-password">Nova senha<input id="real-new-password" name="password" type="password" autocomplete="new-password" minlength="10" required></label>
-          <label for="real-confirm-password">Confirme a nova senha<input id="real-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="10" required></label>
+          <label for="real-new-password">Nova senha<span class="pw-field"><input id="real-new-password" name="password" type="password" autocomplete="new-password" minlength="10" required>${window.BlendersPasswordToggle?.() || ''}</span></label>
+          <label for="real-confirm-password">Confirme a nova senha<span class="pw-field"><input id="real-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="10" required>${window.BlendersPasswordToggle?.() || ''}</span></label>
           <button class="button" type="submit" id="real-password-update-submit">Salvar senha</button>
         </form>
       </section>`;
   }
 
   function deniedHTML() {
-    return `${headerHTML('Acesso não autorizado', 'O quadro real exige sessão Supabase válida e perfil admin.', Boolean(session))}
+    return `${headerHTML('Acesso não autorizado', 'O quadro real exige sessão do banco de dados válida e perfil admin.', Boolean(session))}
       ${commonNoticeHTML()}${safeMessageHTML()}
       <section class="real-unauthorized" role="alert"><h2>Sem acesso ao quadro real</h2>
         <p>${escapeHTML(feedback?.text || 'O perfil não foi confirmado. Nenhum cartão foi consultado ou exibido.')}</p>
@@ -480,7 +482,7 @@
       ${stalledCallsHTML()}
       ${dashboardHTML()}
       ${window.BlendersCalendar?.render(cards) || ''}
-      <div class="real-board-summary"><h2>Ordens de serviço</h2><span class="real-summary-count">${visible.length} visível(is) · apenas dados retornados do Supabase</span></div>
+      <div class="real-board-summary"><h2>Ordens de serviço</h2><span class="real-summary-count">${visible.length} visível(is) · apenas dados retornados do banco de dados</span></div>
       ${serviceTypeQueueHTML()}
       <p class="real-queue-context">${serviceTypeFilter === 'all' ? 'Visão conjunta · Manutenção e Implementação identificadas em cada cartão' : `Fila selecionada · ${escapeHTML(core.SERVICE_TYPES[serviceTypeFilter] || 'A classificar')}`}</p>
       <div class="real-filter-row" aria-label="Filtros do quadro real">
@@ -540,7 +542,7 @@
     } else if (state === 'passwordRecovery') {
       host.innerHTML = passwordRecoveryHTML();
     } else if (state === 'checkingRole') {
-      host.innerHTML = loadingHTML('Validando sessão no Supabase e perfil admin…');
+      host.innerHTML = loadingHTML('Validando sessão no banco de dados e perfil admin…');
     } else if (state === 'denied') {
       host.innerHTML = deniedHTML();
     } else if (state === 'loadingCards') {
@@ -669,7 +671,7 @@
         const { data, error } = await client.auth.getSession();
         if (authRevision !== expectedAuthRevision || !isRealRoute()) return;
         if (error) {
-          enterSignedOut('Não foi possível ler a sessão Supabase. Entre novamente; nenhum cartão foi consultado.');
+          enterSignedOut('Não foi possível ler a sessão do banco de dados. Entre novamente; nenhum cartão foi consultado.');
           return;
         }
         session = data?.session || null;
@@ -689,7 +691,7 @@
       } catch {
         state = 'loadError';
         cards = [];
-        feedback = { tone: 'error', text: 'Integração pendente: não foi possível carregar a SDK ou configurar o acesso Supabase. O quadro permanece fechado.' };
+        feedback = { tone: 'error', text: 'Integração pendente: não foi possível carregar a SDK ou configurar o acesso ao banco de dados. O quadro permanece fechado.' };
         render();
       }
     })();
@@ -699,7 +701,7 @@
   async function verifyAdmin(candidateSession) {
     const userId = candidateSession?.user?.id;
     if (!client || !core || !userId) {
-      enterSignedOut('Sessão Supabase inválida. Entre novamente; nenhum cartão foi consultado.');
+      enterSignedOut('Sessão do banco de dados inválida. Entre novamente; nenhum cartão foi consultado.');
       return;
     }
     const revision = authRevision;
@@ -718,7 +720,7 @@
           authorizedUserId = null;
           cards = [];
           state = 'denied';
-          feedback = { tone: 'error', text: 'A sessão não foi validada pelo Supabase Auth. Acesso negado; nenhum cartão foi consultado.' };
+          feedback = { tone: 'error', text: 'A sessão não foi validada pelo banco de dados. Acesso negado; nenhum cartão foi consultado.' };
           render();
           return;
         }
@@ -962,7 +964,7 @@
         state = 'loadError';
         feedback = isPermissionError(error)
           ? { tone: 'error', text: 'Sem permissão para ler as OS. O RLS da tabela deve permitir SELECT somente a sessão admin; nenhum cartão foi exibido.' }
-          : { tone: 'error', text: `Falha ao carregar a tabela de OS (${escapeHTML(error.code || 'Supabase')}). Confira Data API, sessão e RLS.` };
+          : { tone: 'error', text: `Falha ao carregar a tabela de OS (${escapeHTML(error.code ||'Banco de dados')}). Confira Data API, sessão e RLS.` };
         render();
         return;
       }
@@ -1046,7 +1048,7 @@
       if (error) {
         feedback = isPermissionError(error)
           ? { tone: 'error', text: 'Sem permissão para atualizar esse campo. Nenhuma policy/grant foi contornada; confirme a autorização da coluna e o perfil admin no banco.' }
-          : { tone: 'error', text: `Falha ao salvar (${escapeHTML(error.code || 'Supabase')}). Nenhum outro campo foi enviado.` };
+          : { tone: 'error', text: `Falha ao salvar (${escapeHTML(error.code ||'Banco de dados')}). Nenhum outro campo foi enviado.` };
         savingRequests.delete(requestId);
         render();
         await reloadConfirmedCardsAfterUpdateFailure();
@@ -1059,7 +1061,7 @@
         await reloadConfirmedCardsAfterUpdateFailure();
         return;
       }
-      feedback = { tone: 'success', text: 'Atualização confirmada pelo Supabase. O histórico será relido do trigger do banco.' };
+      feedback = { tone: 'success', text: 'Atualização confirmada pelo banco de dados. O histórico será relido do trigger do banco.' };
       savingRequests.delete(requestId);
       state = 'admin';
       cards = cards.map(row => String(row.request_id) === String(requestId) ? { ...row, ...data } : row);
@@ -1068,7 +1070,7 @@
     } catch {
       if (!currentUpdate()) return;
       savingRequests.delete(requestId);
-      feedback = { tone: 'error', text: 'Erro de rede ao atualizar a OS. Nenhuma mudança foi confirmada; recarregando o estado do Supabase.' };
+      feedback = { tone: 'error', text: 'Erro de rede ao atualizar a OS. Nenhuma mudança foi confirmada; recarregando o estado do banco de dados.' };
       render();
       await reloadConfirmedCardsAfterUpdateFailure();
     }
@@ -1170,7 +1172,7 @@
     const password = String(formData.get('password') || '');
     const button = document.getElementById('real-login-submit');
     if (button) button.disabled = true;
-    feedback = { tone: 'info', text: 'Validando credenciais com Supabase Auth…' };
+    feedback = { tone: 'info', text: 'Validando credenciais no banco de dados…' };
     render();
     try {
       const { data, error } = await client.auth.signInWithPassword({ email, password });
@@ -1182,7 +1184,7 @@
         session = null;
         cards = [];
         state = 'signedOut';
-        feedback = { tone: 'error', text: 'Não foi possível entrar. Confira email, senha e a configuração de Supabase Auth.' };
+        feedback = { tone: 'error', text: 'Não foi possível entrar. Confira email, senha e a configuração do banco de dados.' };
         render();
         return;
       }
@@ -1201,10 +1203,10 @@
     }
   }
 
-  async function requestPasswordRecovery(form) {
+  async function requestPasswordRecovery(form, emailOverride) {
     if (!client || !isRealRoute()) return;
-    const email = String(new FormData(form).get('email') || '').trim();
-    const button = document.getElementById('real-recovery-submit');
+    const email = String(emailOverride ?? new FormData(form).get('email') ?? '').trim();
+    const button = document.getElementById(form ? 'real-recovery-submit' : 'real-forgot-password');
     if (button) button.disabled = true;
     feedback = { tone: 'info', text: 'Solicitando o envio do link seguro…' };
     render();
@@ -1240,7 +1242,7 @@
     }
     const button = document.getElementById('real-password-update-submit');
     if (button) button.disabled = true;
-    feedback = { tone: 'info', text: 'Salvando sua nova senha com Supabase Auth…' };
+    feedback = { tone: 'info', text: 'Salvando sua nova senha no banco de dados…' };
     render();
     try {
       const { data, error } = await client.auth.updateUser({ password });
@@ -1339,6 +1341,18 @@
   }
 
   async function onClick(event) {
+    if (event.target.closest('#real-forgot-password')) {
+      const email = String(document.getElementById('real-login-email')?.value || '').trim();
+      lastLoginEmail = email;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        feedback = { tone: 'error', text: 'Digite seu email no campo acima e clique de novo em "Esqueci minha senha".' };
+        render();
+        document.getElementById('real-login-email')?.focus();
+        return;
+      }
+      void requestPasswordRecovery(null, email);
+      return;
+    }
     const approvalButton=event.target.closest("[data-approval-kanban]");
     if(approvalButton){const card=cards.find(row=>String(row.request_id)===approvalButton.dataset.approvalKanban);if(authorizedUserId&&card){const {data,error}=await client.from(core.CARD_TABLE).select('whatsapp_number,email,contact_name').eq('request_id',card.request_id).eq('numero_os',card.numero_os).single();if(error){window.alert('Não foi possível carregar o contato do cliente. Atualize o quadro e tente novamente.');return;}window.ExpertBlendersApproval?.({...card,...data});}return;}
     const printButton=event.target.closest("[data-print-kanban]");

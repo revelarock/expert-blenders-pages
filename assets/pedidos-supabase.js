@@ -62,9 +62,27 @@
     if (!host) return;
     host.innerHTML = `<section class="orders-page"><header class="real-board-header"><div class="real-board-heading"><div><span class="real-mode-label">${canManageOrders ? 'Acesso administrativo · gestão de OS' : 'Acesso restrito · somente leitura'}</span><h1>Ordens de serviço</h1><p>${canManageOrders ? 'Consulte os dados operacionais e edite os campos técnicos. Ao mudar a etapa, a OS vai para a coluna correspondente.' : 'Visualização operacional das OS recebidas, separada do planejamento logístico.'}</p></div></div><div class="real-board-actions">${ordersOnlyUser||ordersRestrictedAdmin ? '' : '<a class="button button-small button-outline" href="/#/admin/logistica">Logística</a>'}<a class="button button-small button-outline" href="/#/home">Voltar ao site</a><button class="button button-small button-outline" id="orders-refresh" type="button" ${busy ? 'disabled' : ''}>${busy ? 'Atualizando…' : 'Atualizar quadro'}</button>${user ? '<button class="button button-small" id="orders-logout" type="button">Sair</button>' : ''}</div></header>${content}<p class="orders-updated">Atualização automática a cada minuto. Última consulta: ${esc(formatDate(lastLoadedAt))}</p></section>`;
   }
+  let loginEmail = '';
+  let loginNoticeTone = 'error';
+  // "Esqueci minha senha": envia o link de redefinição para o email digitado; o link abre a tela de nova senha em /admin/real/.
+  document.addEventListener('click', async event => {
+    if (!event.target.closest?.('#orders-forgot-password') || !active() || !db) return;
+    loginEmail = String(document.getElementById('orders-login-email')?.value || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail)) {
+      loginNoticeTone = 'error'; feedback = 'Digite seu email no campo acima e clique de novo em "Esqueci minha senha".'; renderLogin();
+      document.getElementById('orders-login-email')?.focus(); return;
+    }
+    loginBusy = true; loginNoticeTone = 'info'; feedback = 'Enviando o link para redefinir a senha…'; renderLogin();
+    try {
+      const { error } = await db.auth.resetPasswordForEmail(loginEmail, { redirectTo: new URL('/admin/real/', location.origin).href });
+      loginNoticeTone = error ? 'error' : 'success';
+      feedback = error ? 'Não foi possível enviar o link agora. Confira o email ou tente novamente mais tarde.' : 'Se esse email estiver cadastrado, enviaremos um link para redefinir a senha. Confira a caixa de entrada e o spam.';
+    } catch { loginNoticeTone = 'error'; feedback = 'Falha de conexão ao solicitar o link. Tente novamente mais tarde.'; }
+    loginBusy = false; renderLogin();
+  });
   function renderLogin() {
-    const error = feedback ? `<div class="real-message" data-tone="error" role="alert">${esc(feedback)}</div>` : '';
-    shell(`<section class="orders-login-card"><div><span class="real-mode-label">Acesso restrito · Supabase Auth</span><h2>Entrar no painel de OS</h2><p>Use sua conta autorizada. As ações disponíveis seguem as permissões do seu perfil.</p></div>${error}<form class="orders-login-form" id="orders-login-form" autocomplete="on"><label for="orders-login-email">Email<input id="orders-login-email" name="email" type="email" placeholder="voce@empresa.com.br" autocomplete="username" required></label><label for="orders-login-password">Senha<input id="orders-login-password" name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit" ${loginBusy?'disabled':''}>${loginBusy?'Validando…':'Entrar'}</button></form><p class="orders-login-help">O acesso é individual e limitado às permissões do seu perfil.</p></section>`);
+    const error = feedback ? `<div class="real-message" data-tone="${loginNoticeTone}" role="${loginNoticeTone==='error'?'alert':'status'}">${esc(feedback)}</div>` : '';
+    shell(`<section class="orders-login-card"><div><span class="real-mode-label">Acesso restrito · Banco de dados</span><h2>Entrar no painel de OS</h2><p>Use sua conta autorizada. As ações disponíveis seguem as permissões do seu perfil.</p></div>${error}<form class="orders-login-form" id="orders-login-form" autocomplete="on"><label for="orders-login-email">Email<input id="orders-login-email" name="email" type="email" placeholder="voce@empresa.com.br" autocomplete="username" value="${esc(loginEmail)}" required></label><label for="orders-login-password">Senha<span class="pw-field"><input id="orders-login-password" name="password" type="password" autocomplete="current-password" required>${window.BlendersPasswordToggle?.() || ''}</span></label><button class="pw-forgot" type="button" id="orders-forgot-password" ${loginBusy?'disabled':''}>Esqueci minha senha</button><button class="button" type="submit" ${loginBusy?'disabled':''}>${loginBusy?'Validando…':'Entrar'}</button></form><p class="orders-login-help">O acesso é individual e limitado às permissões do seu perfil.</p></section>`);
   }
   function filteredCards() {
     const search = normalized(searchTerm.trim());
@@ -164,14 +182,14 @@
       }
       cards=result; lastLoadedAt=new Date().toISOString();
     } catch(error) {
-      feedback=`Não foi possível consultar as OS (${error.code||'Supabase'}). Confira a sessão e a permissão de leitura.`;
+      feedback=`Não foi possível consultar as OS (${error.code||'Banco de dados'}). Confira a sessão e a permissão de leitura.`;
     } finally { busy=false; if(active()) { if(feedback) shell(`<div class="real-message" data-tone="error" role="alert">${esc(feedback)}</div><button class="button button-outline" id="orders-retry" type="button">Tentar novamente</button>`); else render(); } }
   }
   async function initialize() {
     if(!active()||!root()) return;
     if(!window.KanbanSupabaseCore) { feedback='A validação de acesso administrativo não carregou.'; shell(`<div class="real-message" data-tone="error" role="alert">${esc(feedback)}</div>`); return; }
     if(!window.supabase?.createClient) {
-      const script=document.createElement('script'); script.src=SDK_URL; script.onload=()=>void initialize(); script.onerror=()=>{feedback='A biblioteca Supabase não carregou.'; shell(`<div class="real-message" data-tone="error" role="alert">${esc(feedback)}</div>`);}; document.head.appendChild(script); return;
+      const script=document.createElement('script'); script.src=SDK_URL; script.onload=()=>void initialize(); script.onerror=()=>{feedback='A biblioteca do banco de dados não carregou.'; shell(`<div class="real-message" data-tone="error" role="alert">${esc(feedback)}</div>`);}; document.head.appendChild(script); return;
     }
     db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{db:{schema:'public'},auth:{autoRefreshToken:true,detectSessionInUrl:true,persistSession:true,storageKey:STORAGE_KEY,storage:window.sessionStorage}});
     const {data,error}=await db.auth.getSession();
@@ -262,7 +280,7 @@
     if(!card||!active())return;
     void updateCardFields(card.dataset.realCard,event.detail?.fields);
   });
-  document.addEventListener('submit',async event=>{const form=event.target.closest('#orders-login-form');if(!form||!active()||!db)return;event.preventDefault();const values=new FormData(form);const email=String(values.get('email')||'').trim();const password=String(values.get('password')||'');loginBusy=true;feedback='';renderLogin();const {error}=await db.auth.signInWithPassword({email,password});loginBusy=false;if(error){feedback='Não foi possível entrar. Confira o email e a senha da conta autorizada.';renderLogin();return;}feedback='';await initialize();});
+  document.addEventListener('submit',async event=>{const form=event.target.closest('#orders-login-form');if(!form||!active()||!db)return;event.preventDefault();const values=new FormData(form);const email=String(values.get('email')||'').trim();const password=String(values.get('password')||'');loginEmail=email;loginNoticeTone='error';loginBusy=true;feedback='';renderLogin();const {error}=await db.auth.signInWithPassword({email,password});loginBusy=false;if(error){feedback='Não foi possível entrar. Confira o email e a senha da conta autorizada.';renderLogin();return;}feedback='';await initialize();});
   document.addEventListener('change',event=>{
     if(!active())return;
     if(event.target.matches('[data-orders-field="cliente_cep"]'))return;

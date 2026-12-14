@@ -65,7 +65,7 @@
   }
 
   function renderLogin() {
-    shell(`<div class="real-panel-notice"><strong>Acesso restrito.</strong> Entre primeiro pelo painel administrativo de OS, que usa a autenticação Supabase já cadastrada.</div><a class="button" href="/#/admin/real">Entrar no painel administrativo</a>`);
+    shell(`<div class="real-panel-notice"><strong>Acesso restrito.</strong> Entre primeiro pelo painel administrativo de OS, que usa a autenticação do banco de dados já cadastrada.</div><a class="button" href="/#/admin/real">Entrar no painel administrativo</a>`);
   }
 
   function renderFailure() {
@@ -195,8 +195,8 @@
       state = hasPreviousData ? 'ready' : 'error';
       messageTone = 'error';
       message = hasPreviousData
-        ? `Não foi possível atualizar (${error.code || 'Supabase'}). Os dados exibidos são da última atualização concluída.`
-        : `Falha de leitura (${error.code || 'Supabase'}). Confirme as tabelas, a sessão administrativa e as políticas RLS.`;
+        ? `Não foi possível atualizar (${error.code ||'Banco de dados'}). Os dados exibidos são da última atualização concluída.`
+        : `Falha de leitura (${error.code ||'Banco de dados'}). Confirme as tabelas, a sessão administrativa e as políticas RLS.`;
       loadInProgress = false;
       if (hasPreviousData) renderDashboard(); else renderFailure();
     }
@@ -213,7 +213,7 @@
     busySale = '';
     if (error) {
       messageTone = 'error';
-      message = `Não foi possível salvar (${error.code || 'Supabase'}). Verifique a permissão administrativa.`;
+      message = `Não foi possível salvar (${error.code ||'Banco de dados'}). Verifique a permissão administrativa.`;
       renderDashboard();
       return;
     }
@@ -229,7 +229,7 @@
       const script = document.createElement('script');
       script.src = SDK_URL;
       script.onload = () => void initialize();
-      script.onerror = () => { message = 'A biblioteca Supabase não carregou. Verifique a conexão.'; renderFailure(); };
+      script.onerror = () => { message = 'A biblioteca do banco de dados não carregou. Verifique a conexão.'; renderFailure(); };
       document.head.appendChild(script);
       return;
     }
