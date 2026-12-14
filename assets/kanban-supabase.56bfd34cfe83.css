@@ -289,3 +289,24 @@
 .real-card[data-priority="alta"] { background: #fff3dd; border: 2px solid #d88514; border-left-width: 7px; }
 .real-card[data-priority="urgente"] { background: #ffe6e6; border: 2px solid #c51f32; border-left-width: 7px; }
 .real-card[data-priority="urgente"] .real-os-number { color: #a30d20; }
+
+/* Lembretes pessoais e pagamento */
+.real-card-controls .real-reminder { grid-column: 1 / -1; display: grid; gap: 8px; border: 1px solid #e7d7c2; border-radius: 10px; background: #fffaf3; padding: 10px; }
+.real-reminder[data-active="true"] { border-color: #c98a4b; background: #fff3e3; }
+.real-reminder-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #3b2a1e; font-size: .82rem; }
+.real-reminder-private { border-radius: 999px; background: #f1e4d3; color: #6b4a2b; font-size: .68rem; font-weight: 700; padding: 2px 8px; }
+.real-reminder-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.real-reminder small { color: #5d6978; font-size: .72rem; }
+.real-reminder small[data-tone="error"] { color: #a12b2b; font-weight: 700; }
+.real-reminder small[data-tone="success"] { color: #2f6b3a; font-weight: 700; }
+.real-compact-reminder { display: inline-flex; align-items: center; gap: 4px; width: fit-content; border-radius: 999px; background: #fff3e3; color: #6b4a2b; font-size: .68rem; font-weight: 700; padding: 2px 8px; }
+.real-reminder-popup { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgb(25 18 12 / 45%); }
+.real-reminder-dialog { width: min(440px, 100%); display: grid; gap: 10px; border-radius: 14px; background: #fff; box-shadow: 0 20px 50px rgb(0 0 0 / 25%); padding: 20px; animation: real-reminder-in .18s ease-out; }
+.real-reminder-kicker { margin: 0; color: #9a5b25; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.real-reminder-dialog h3 { margin: 0; color: #2a1d14; font-size: 1.05rem; }
+.real-reminder-popup-text { margin: 0; white-space: pre-wrap; color: #344258; font-size: .95rem; }
+.real-reminder-popup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.real-reminder-dialog small { color: #5d6978; font-size: .72rem; }
+@keyframes real-reminder-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .real-reminder-dialog { animation: none; } }
+

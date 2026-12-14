@@ -11,7 +11,10 @@
   const REVENUE_SALES_PAGE_SIZE = 1000;
   const REVENUE_SALES_STATUSES = Object.freeze(['APROVADO', 'FATURADO']);
   const PRIORITY_ORDER_FOR_REVENUE_TIE_BREAK = Object.freeze({ urgente: 0, alta: 1, media: 2, baixa: 3 });
-  const UPDATE_RETURN_COLUMNS = 'tipo,data_prevista_retirada,data_prevista_entrega,data_prevista_implementacao,cliente_id,logistica,cliente_endereco,cliente_cidade,cliente_estado,cliente_cep,status_orcamento,valor_orcamento,request_id,numero_os,etapa,prioridade,responsavel,updated_at,solucao_tecnico,equipamento,serie,marca,modelo,defeito,modalidade_cliente,observacoes_operacionais';
+  const UPDATE_RETURN_COLUMNS = 'tipo,data_prevista_retirada,data_prevista_entrega,data_prevista_implementacao,cliente_id,logistica,cliente_endereco,cliente_cidade,cliente_estado,cliente_cep,status_orcamento,valor_orcamento,request_id,numero_os,etapa,prioridade,responsavel,updated_at,solucao_tecnico,equipamento,serie,marca,modelo,defeito,modalidade_cliente,observacoes_operacionais,forma_pagamento,parcelas';
+  const REMINDER_COLUMNS = 'id,request_id,texto,lembrar_em,ativo,updated_at';
+  const REMINDER_CHECK_MS = 15000;
+  const REMINDER_SNOOZE_MS = 10 * 60 * 1000;
   const WHATSAPP_STATUS_TABLE = 'expert_blenders_whatsapp_status';
   const WHATSAPP_STATUS_INSTANCE = 'SmartTest';
   const WHATSAPP_STATUS_COLUMNS = 'instance_name,message_id,request_id,status,status_at,registered_at';
@@ -44,6 +47,13 @@
   let loginRevision = 0;
   const savingRequests = new Set();
   let activeDragRequestId = null;
+  // Lembretes pessoais (cada usuário só lê/grava os seus; o RLS garante isso no banco).
+  let reminders = new Map();
+  let reminderState = 'idle';
+  const reminderDrafts = new Map();
+  const reminderSaving = new Set();
+  const reminderNotices = new Map();
+  const reminderPopupShown = new Set();
 
   function isRealRoute() {
     const hash = window.location.hash || '';
@@ -233,6 +243,193 @@
     </div>`;
   }
 
+  function paymentControlsHTML(card, identity, disabled) {
+    const os = escapeHTML(text(card.numero_os));
+    const method = core.PAYMENT_METHODS[card.forma_pagamento] ? card.forma_pagamento : '';
+    const methodOptions = Object.entries(core.PAYMENT_METHODS).map(([value, label]) =>
+      `<option value="${value}" ${method === value ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('');
+    const installmentOptions = Array.from({ length: core.MAX_INSTALLMENTS }, (_, i) => i + 1).map(n =>
+      `<option value="${n}" ${Number(card.parcelas) === n ? 'selected' : ''}>${n}x${n === 1 ? ' (à vista)' : ''}</option>`).join('');
+    return `<label>Forma de pagamento<select data-real-field="forma_pagamento" data-request-id="${identity}" aria-label="Forma de pagamento da OS ${os}" ${disabled ? 'disabled' : ''}><option value="" ${!method ? 'selected' : ''}>Não informado</option>${methodOptions}</select></label>
+        ${method === 'cartao_credito' ? `<label>Parcelas no cartão<select data-real-field="parcelas" data-request-id="${identity}" aria-label="Parcelas no cartão da OS ${os}" ${disabled ? 'disabled' : ''}><option value="" ${!card.parcelas ? 'selected' : ''}>Selecione</option>${installmentOptions}</select></label>` : ''}`;
+  }
+
+  function reminderDraft(requestId) {
+    const row = reminders.get(requestId);
+    return reminderDrafts.get(requestId) || { texto: row?.texto ?? '', at: row ? core.reminderIsoToLocal(row.lembrar_em) : '' };
+  }
+
+  function reminderCompactHTML(requestId) {
+    const row = reminders.get(requestId);
+    if (!row?.ativo) return '';
+    return `<span class="real-compact-reminder" title="Seu lembrete: ${escapeHTML(row.texto)}"><span aria-hidden="true">🔔</span> ${escapeHTML(core.formatReminderTime(row.lembrar_em))}</span>`;
+  }
+
+  function reminderControlsHTML(card, identity) {
+    const requestId = String(card.request_id ?? '');
+    const os = escapeHTML(text(card.numero_os));
+    const row = reminders.get(requestId);
+    const active = row?.ativo === true;
+    const draft = reminderDraft(requestId);
+    const busy = reminderSaving.has(requestId);
+    const unavailable = reminderState !== 'ready';
+    const lockInputs = busy || active || unavailable;
+    const notice = reminderNotices.get(requestId);
+    let status = active ? `Ativo para ${core.formatReminderTime(row.lembrar_em)}. Desative para mudar o texto ou o horário.` : 'Escreva o lembrete, escolha o dia e o horário e clique em Ativar.';
+    if (reminderState === 'loading' || reminderState === 'idle') status = 'Carregando seus lembretes…';
+    if (reminderState === 'error') status = 'Não foi possível carregar seus lembretes. Clique em Atualizar no topo do quadro.';
+    if (busy) status = 'Salvando lembrete…';
+    if (notice && !busy) status = notice.text;
+    return `<div class="real-reminder" data-active="${active}">
+          <div class="real-reminder-head"><strong>Lembrete</strong><span class="real-reminder-private">Só você vê</span></div>
+          <label>Texto do lembrete<textarea rows="2" maxlength="500" data-reminder-text="${identity}" aria-label="Texto do lembrete da OS ${os}" placeholder="Ex.: ligar para o cliente confirmando a entrega" ${lockInputs ? 'disabled' : ''}>${escapeHTML(draft.texto)}</textarea></label>
+          <label>Dia e horário<input type="datetime-local" data-reminder-at="${identity}" value="${escapeHTML(draft.at)}" aria-label="Dia e horário do lembrete da OS ${os}" ${lockInputs ? 'disabled' : ''}></label>
+          <div class="real-reminder-actions"><button class="button button-small ${active ? 'button-outline' : ''}" type="button" data-reminder-toggle="${identity}" ${busy || unavailable ? 'disabled' : ''}>${active ? 'Desativar lembrete' : 'Ativar lembrete'}</button></div>
+          <small role="status" aria-live="polite" data-tone="${escapeHTML(notice && !busy ? notice.tone : 'info')}">${escapeHTML(status)}</small>
+        </div>`;
+  }
+
+  async function loadReminders(snapshot) {
+    if (!client || !core || authorizedUserId !== snapshot.userId) return;
+    if (reminderState !== 'ready') reminderState = 'loading';
+    try {
+      const { data, error } = await client.from(core.REMINDER_TABLE).select(REMINDER_COLUMNS).eq('user_id', snapshot.userId);
+      if (!isCurrentAccess(snapshot.authRevision, snapshot.userId) || authorizedUserId !== snapshot.userId) return;
+      if (error) {
+        reminderState = 'error';
+      } else {
+        reminders = new Map((Array.isArray(data) ? data : []).map(row => [String(row.request_id), row]));
+        reminderState = 'ready';
+      }
+    } catch {
+      if (!isCurrentAccess(snapshot.authRevision, snapshot.userId)) return;
+      reminderState = 'error';
+    }
+    if (state === 'admin') render();
+    checkDueReminders();
+  }
+
+  async function writeReminder(requestId, values, successText) {
+    if (!client || !core || state !== 'admin' || !session?.user?.id || authorizedUserId !== session.user.id) return false;
+    if (reminderSaving.has(requestId)) return false;
+    const revision = authRevision;
+    const userId = session.user.id;
+    const row = reminders.get(requestId);
+    reminderSaving.add(requestId);
+    reminderNotices.delete(requestId);
+    render();
+    let ok = false;
+    try {
+      const query = row
+        ? client.from(core.REMINDER_TABLE).update(values).eq('id', row.id)
+        : client.from(core.REMINDER_TABLE).insert({ request_id: requestId, ...values });
+      const { data, error } = await query.select(REMINDER_COLUMNS).single();
+      if (!isCurrentAccess(revision, userId)) return false;
+      if (error || !data) {
+        reminderNotices.set(requestId, { tone: 'error', text: isPermissionError(error || {}) ? 'Sem permissão para salvar lembretes neste perfil.' : 'Não foi possível salvar o lembrete. Tente novamente.' });
+      } else {
+        reminders.set(requestId, data);
+        reminderDrafts.delete(requestId);
+        reminderNotices.set(requestId, { tone: 'success', text: successText });
+        ok = true;
+      }
+    } catch {
+      if (!isCurrentAccess(revision, userId)) return false;
+      reminderNotices.set(requestId, { tone: 'error', text: 'Erro de rede ao salvar o lembrete. Tente novamente.' });
+    } finally {
+      reminderSaving.delete(requestId);
+    }
+    if (state === 'admin') render();
+    return ok;
+  }
+
+  function toggleReminder(requestId) {
+    const row = reminders.get(requestId);
+    if (row?.ativo) {
+      void writeReminder(requestId, { ativo: false }, 'Lembrete desativado.');
+      return;
+    }
+    const draft = reminderDraft(requestId);
+    let payload;
+    try {
+      payload = core.buildReminderPayload(draft.texto, draft.at);
+    } catch (error) {
+      reminderNotices.set(requestId, { tone: 'error', text: error.message });
+      render();
+      return;
+    }
+    void writeReminder(requestId, { ...payload, ativo: true }, `Lembrete ativado para ${core.formatReminderTime(payload.lembrar_em)}.`);
+  }
+
+  function closeReminderPopup() {
+    document.getElementById('real-reminder-popup')?.remove();
+  }
+
+  function checkDueReminders() {
+    if (state !== 'admin' || reminderState !== 'ready' || !isRealRoute() || !authorizedUserId) return;
+    if (document.getElementById('real-reminder-popup')) return;
+    const next = core.dueReminders([...reminders.values()])
+      .find(row => !reminderPopupShown.has(`${row.id}|${row.lembrar_em}`) && !reminderSaving.has(String(row.request_id)));
+    if (next) showReminderPopup(next);
+  }
+
+  function showReminderPopup(row) {
+    const requestId = String(row.request_id);
+    reminderPopupShown.add(`${row.id}|${row.lembrar_em}`);
+    const card = cards.find(item => String(item.request_id) === requestId);
+    const popup = document.createElement('div');
+    popup.id = 'real-reminder-popup';
+    popup.className = 'real-reminder-popup';
+    popup.dataset.reminderRequest = requestId;
+    popup.innerHTML = `<div class="real-reminder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="real-reminder-popup-title" aria-describedby="real-reminder-popup-text">
+      <p class="real-reminder-kicker"><span aria-hidden="true">🔔</span> Lembrete · ${escapeHTML(core.formatReminderTime(row.lembrar_em))}</p>
+      <h3 id="real-reminder-popup-title">${card ? `OS ${escapeHTML(text(card.numero_os))} · ${escapeHTML(text(card.cliente_nome, 'Cliente não informado'))}` : 'OS fora do quadro carregado'}</h3>
+      <p id="real-reminder-popup-text" class="real-reminder-popup-text">${escapeHTML(row.texto)}</p>
+      <div class="real-reminder-popup-actions">
+        <button class="button button-small" type="button" data-reminder-popup="done">Concluir</button>
+        <button class="button button-small button-outline" type="button" data-reminder-popup="snooze">Lembrar em 10 min</button>
+        ${card ? '<button class="button button-small button-outline" type="button" data-reminder-popup="open">Abrir OS</button>' : ''}
+        <button class="button button-small button-outline" type="button" data-reminder-popup="close">Fechar</button>
+      </div>
+      <small>Fechar mantém o lembrete ativo; ele volta a aparecer quando você abrir o painel de novo.</small>
+    </div>`;
+    document.body.appendChild(popup);
+    popup.querySelector('[data-reminder-popup="done"]')?.focus();
+  }
+
+  function openReminderCard(requestId) {
+    const find = () => [...document.querySelectorAll('[data-real-card]')].find(node => node.dataset.realCard === requestId);
+    let node = find();
+    if (!node) {
+      searchTerm = '';
+      stageFilter = 'all';
+      priorityFilter = 'all';
+      serviceTypeFilter = 'all';
+      render();
+      node = find();
+    }
+    if (!node) return;
+    const disclosure = node.querySelector('.real-card-disclosure');
+    if (disclosure) disclosure.open = true;
+    const manage = node.querySelector('.real-card-manage');
+    if (manage) manage.open = true;
+    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    node.querySelector('[data-reminder-toggle]')?.focus({ preventScroll: true });
+  }
+
+  async function onReminderPopupAction(action) {
+    const popup = document.getElementById('real-reminder-popup');
+    const requestId = popup?.dataset.reminderRequest;
+    if (!requestId) return;
+    closeReminderPopup();
+    if (action === 'done') await writeReminder(requestId, { ativo: false }, 'Lembrete concluído.');
+    else if (action === 'snooze') {
+      const when = new Date(Date.now() + REMINDER_SNOOZE_MS).toISOString();
+      await writeReminder(requestId, { lembrar_em: when, ativo: true }, `Lembrete adiado para ${core.formatReminderTime(when)}.`);
+    } else if (action === 'open') openReminderCard(requestId);
+    setTimeout(checkDueReminders, 300);
+  }
+
   function cardHTML(card) {
     const requestId = String(card.request_id ?? '');
     const stage = core.STAGES[card.etapa] ? card.etapa : '';
@@ -262,7 +459,7 @@
         <span class="real-card-compact-info"><span class="real-compact-top"><strong class="real-os-number">OS ${escapeHTML(text(card.numero_os))}</strong><span class="real-compact-priority" data-priority="${escapeHTML(priority)}">${escapeHTML(core.PRIORITIES[priority]||'Sem prioridade')}</span></span>
           <span class="real-compact-client">${escapeHTML(text(card.cliente_nome, 'Cliente não informado'))}</span>${[card.marca, card.modelo, card.equipamento].filter(Boolean).length?`<span class="real-compact-equipment">${escapeHTML([card.marca, card.modelo, card.equipamento].filter(Boolean).join(' · '))}</span>`:''}
           <span class="real-compact-meta"><span class="real-service-type-tag" data-service-type="${serviceType}">${escapeHTML(core.SERVICE_TYPES[serviceType])}</span><span class="real-compact-client-modality" data-client-modality="${escapeHTML(clientModality)}">${escapeHTML(core.CLIENT_MODALITIES[clientModality])}</span>${card.created_at?`<span class="real-compact-date">Aberta ${escapeHTML(new Date(card.created_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'}))}</span>`:''}</span>
-          <span class="real-compact-assignee"><span>Responsável</span> ${escapeHTML(text(card.responsavel, 'Não atribuído'))}</span></span>
+          ${reminderCompactHTML(requestId)}<span class="real-compact-assignee"><span>Responsável</span> ${escapeHTML(text(card.responsavel, 'Não atribuído'))}</span></span>
         <span class="real-disclosure-action"><span class="real-disclosure-expand">Expandir</span><span class="real-disclosure-collapse">Recolher</span><span class="real-disclosure-chevron" aria-hidden="true">›</span></span>
       </summary><div class="real-card-content">
       <div class="real-card-actions"><button class="button button-small button-outline" type="button" data-print-kanban="${identity}">Imprimir OS</button><button class="button button-small button-outline" type="button" data-approval-kanban="${identity}">Pedir aprovação</button></div><div class="real-card-head"><div class="real-card-tags">
@@ -298,6 +495,7 @@
         <label>Tipo de atendimento<select data-real-field="tipo" data-request-id="${identity}" aria-label="Tipo de atendimento da OS ${escapeHTML(text(card.numero_os))}" ${saving || readOnly ? 'disabled' : ''}><option value="" ${!card.tipo?'selected':''}>A classificar · selecione</option>${serviceTypeOptions}</select></label>
         <label>Orçamento<select data-real-field="status_orcamento" data-request-id="${identity}" aria-label="Status do orçamento da OS ${escapeHTML(text(card.numero_os))}" ${saving || readOnly ? 'disabled' : ''}><option value="" ${!card.status_orcamento?'selected':''}>Selecione</option>${Object.entries(core.BUDGET_STATUSES).map(([value,label])=>`<option value="${value}" ${card.status_orcamento===value?'selected':''}>${escapeHTML(label)}</option>`).join('')}</select></label>
         <label>Valor do orçamento<input type="number" data-real-field="valor_orcamento" data-request-id="${identity}" value="${card.valor_orcamento??''}" aria-label="Valor do orçamento da OS ${escapeHTML(text(card.numero_os))}" min="0" max="999999999999.99" step="0.01" inputmode="decimal" ${saving || readOnly ? 'disabled' : ''}><small>Valor em reais (R$).</small></label>
+        ${paymentControlsHTML(card, identity, saving || readOnly)}
         <label>Data prevista de retirada<input type="date" data-real-field="data_prevista_retirada" data-request-id="${identity}" value="${escapeHTML(card.data_prevista_retirada||'')}" aria-label="Data prevista de retirada da OS ${escapeHTML(text(card.numero_os))}" ${saving || readOnly ? 'disabled' : ''}></label>
         <label>Data prevista de entrega<input type="date" data-real-field="data_prevista_entrega" data-request-id="${identity}" value="${escapeHTML(card.data_prevista_entrega||'')}" aria-label="Data prevista de entrega da OS ${escapeHTML(text(card.numero_os))}" ${saving || readOnly ? 'disabled' : ''}></label>
         <label>Data prevista de implementação<input type="date" data-real-field="data_prevista_implementacao" data-request-id="${identity}" value="${escapeHTML(card.data_prevista_implementacao||'')}" aria-label="Data prevista de implementação da OS ${escapeHTML(text(card.numero_os))}" ${saving || readOnly ? 'disabled' : ''}></label>
@@ -312,11 +510,13 @@
           <small>Salvo ao sair do campo após alterar. Limpar o texto remove a solução registrada.</small></label>
         <label class="real-solution-control">Observações operacionais<textarea rows="3" data-real-field="observacoes_operacionais" data-request-id="${identity}" aria-label="Observações operacionais da OS ${escapeHTML(text(card.numero_os))}" placeholder="Ex.: aguardando peça; peça solicitada em 25/11" ${saving || readOnly ? 'disabled' : ''}>${escapeHTML(operationalNotes)}</textarea>
           <small>O texto atual fica no card; cada alteração entra no histórico.</small></label>
+        ${reminderControlsHTML(card, identity)}
         </div></details>
       <details class="real-card-details"><summary>Dados de referência</summary><dl>
         <dt>Cidade</dt><dd>${escapeHTML([card.cliente_cidade, card.cliente_estado].filter(Boolean).join(' · ') || 'Não informada na Conta Azul')}</dd>
         <dt>Orçamento</dt><dd>${escapeHTML(core.BUDGET_STATUSES[card.status_orcamento] || 'Não informado')}</dd>
         <dt>Valor do orçamento</dt><dd>${escapeHTML(core.formatCurrency(card.valor_orcamento))}</dd>
+        <dt>Pagamento</dt><dd>${escapeHTML(core.paymentLabel(card.forma_pagamento, card.parcelas))}</dd>
         <dt>Modalidade</dt><dd>${escapeHTML(core.CLIENT_MODALITIES[clientModality])}</dd>
         <dt>Documento</dt><dd>${escapeHTML(core.maskDocument(card.cliente_documento))}</dd>
         <dt>Identificador</dt><dd>${identity}</dd><dt>Número OS</dt><dd>${escapeHTML(text(card.numero_os))}</dd>
@@ -510,8 +710,12 @@
     host.querySelectorAll('details').forEach(details => open.set(detailsKey(details), details.open));
     const scrollers = [...host.querySelectorAll('.real-kanban, .real-column-stack')].map(el => [el.scrollLeft, el.scrollTop]);
     const active = document.activeElement;
-    const focus = active && host.contains(active) && active.dataset?.realField
+    let focus = active && host.contains(active) && active.dataset?.realField
       ? { field: active.dataset.realField, id: active.dataset.requestId } : null;
+    if (!focus && active && host.contains(active)) {
+      const attr = ['data-reminder-text', 'data-reminder-at', 'data-reminder-toggle'].find(name => active.hasAttribute(name));
+      if (attr) focus = { attr, id: active.getAttribute(attr), caret: typeof active.selectionStart === 'number' ? active.selectionStart : null };
+    }
     return { open, scrollers, x: window.scrollX, y: window.scrollY, focus };
   }
   function restoreView(host, view) {
@@ -525,7 +729,13 @@
       if (pos) { el.scrollLeft = pos[0]; el.scrollTop = pos[1]; }
     });
     window.scrollTo(view.x, view.y);
-    if (view.focus) {
+    if (view.focus?.attr) {
+      const el = [...host.querySelectorAll(`[${view.focus.attr}]`)].find(node => node.getAttribute(view.focus.attr) === view.focus.id);
+      if (el && !el.disabled) {
+        el.focus({ preventScroll: true });
+        if (view.focus.caret !== null && typeof el.setSelectionRange === 'function') { try { el.setSelectionRange(view.focus.caret, view.focus.caret); } catch {} }
+      }
+    } else if (view.focus) {
       const el = [...host.querySelectorAll('[data-real-field]')].find(node => node.dataset.realField === view.focus.field && node.dataset.requestId === view.focus.id);
       if (el && !el.disabled) el.focus({ preventScroll: true });
     }
@@ -596,6 +806,13 @@
     profileChecks.clear();
     savingRequests.clear();
     activeDragRequestId = null;
+    reminders = new Map();
+    reminderState = 'idle';
+    reminderDrafts.clear();
+    reminderSaving.clear();
+    reminderNotices.clear();
+    reminderPopupShown.clear();
+    closeReminderPopup();
   }
 
   function isCurrentAccess(revision, userId) {
@@ -984,6 +1201,7 @@
         routeRevision: currentRouteRevision,
         userId: currentUserId
       });
+      void loadReminders({ authRevision: currentAuthRevision, userId: currentUserId });
     } catch {
       if (revision !== activeCardLoads || currentRouteRevision !== routeRevision || !isCurrentAccess(currentAuthRevision, currentUserId)) return;
       cards = [];
@@ -1296,6 +1514,16 @@
   }
 
   function onInput(event) {
+    const reminderField = event.target?.closest?.('[data-reminder-text], [data-reminder-at]');
+    if (reminderField) {
+      const requestId = reminderField.dataset.reminderText ?? reminderField.dataset.reminderAt;
+      const draft = { ...reminderDraft(requestId) };
+      if (reminderField.dataset.reminderText !== undefined) draft.texto = reminderField.value;
+      else draft.at = reminderField.value;
+      reminderDrafts.set(requestId, draft);
+      reminderNotices.delete(requestId);
+      return;
+    }
     if (event.target?.id === 'real-card-search' && state === 'admin') renderAfterSearch(event.target);
   }
 
@@ -1353,6 +1581,16 @@
       void requestPasswordRecovery(null, email);
       return;
     }
+    const reminderToggle = event.target.closest('[data-reminder-toggle]');
+    if (reminderToggle) {
+      toggleReminder(reminderToggle.dataset.reminderToggle);
+      return;
+    }
+    const reminderPopupButton = event.target.closest('[data-reminder-popup]');
+    if (reminderPopupButton) {
+      void onReminderPopupAction(reminderPopupButton.dataset.reminderPopup);
+      return;
+    }
     const approvalButton=event.target.closest("[data-approval-kanban]");
     if(approvalButton){const card=cards.find(row=>String(row.request_id)===approvalButton.dataset.approvalKanban);if(authorizedUserId&&card){const {data,error}=await client.from(core.CARD_TABLE).select('whatsapp_number,email,contact_name').eq('request_id',card.request_id).eq('numero_os',card.numero_os).single();if(error){window.alert('Não foi possível carregar o contato do cliente. Atualize o quadro e tente novamente.');return;}window.ExpertBlendersApproval?.({...card,...data});}return;}
     const printButton=event.target.closest("[data-print-kanban]");
@@ -1405,6 +1643,11 @@
     }
   }
 
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.getElementById('real-reminder-popup')) void onReminderPopupAction('close');
+  });
+  setInterval(checkDueReminders, REMINDER_CHECK_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDueReminders(); });
   document.addEventListener('input', onInput);
   document.addEventListener('change', onChange);
   document.addEventListener('submit', onSubmit);

@@ -26,7 +26,7 @@
   const cardColumnsWithType = Object.freeze([...cardColumns, typeColumn]);
   const solutionColumn = 'solucao_tecnico';
   const newOrderColumns = Object.freeze([
-    'cliente_cidade', 'cliente_estado', 'modalidade_cliente', 'observacoes_operacionais', 'logistica', 'cliente_endereco', 'cliente_cep', 'cliente_id', 'data_prevista_retirada', 'data_prevista_entrega', 'data_prevista_implementacao', 'status_orcamento', 'valor_orcamento'
+    'cliente_cidade', 'cliente_estado', 'modalidade_cliente', 'observacoes_operacionais', 'logistica', 'cliente_endereco', 'cliente_cep', 'cliente_id', 'data_prevista_retirada', 'data_prevista_entrega', 'data_prevista_implementacao', 'status_orcamento', 'valor_orcamento', 'forma_pagamento', 'parcelas'
   ]);
   const cardColumnsWithSolution = Object.freeze([...cardColumnsWithType, solutionColumn, ...newOrderColumns]);
   const operationalColumns = Object.freeze(cardColumnsWithSolution.filter(column =>
@@ -84,7 +84,9 @@
     modalidade_cliente: 'Modalidade do chamado',
     observacoes_operacionais: 'Observações operacionais',
     status_orcamento: 'Orçamento',
-    valor_orcamento: 'Valor do orçamento'
+    valor_orcamento: 'Valor do orçamento',
+    forma_pagamento: 'Forma de pagamento',
+    parcelas: 'Parcelas'
   });
 
   const clientModalities = Object.freeze({
@@ -92,6 +94,8 @@
     avulso: 'Avulso',
     contrato_ativo: 'Contrato ativo'
   });
+  const paymentMethods = Object.freeze({ pix: 'Pix', dinheiro: 'Dinheiro', boleto: 'Boleto', cartao_credito: 'Cartão de crédito' });
+  const maxInstallments = 12;
   const legacyAttendanceTypes = Object.freeze({balcao:'Loja',externo:'Locação'});
 
   function formatCurrency(value) {
@@ -115,6 +119,8 @@
     if (field === 'modalidade_cliente') return clientModalities[normalized] || 'Valor não reconhecido';
     if (field === 'status_orcamento') return budgetStatuses[normalized] || 'Não informado';
     if (field === 'valor_orcamento') return formatCurrency(normalized);
+    if (field === 'forma_pagamento') return paymentMethods[normalized] || 'Valor não reconhecido';
+    if (field === 'parcelas') return /^\d+$/.test(normalized) ? `${normalized}x` : 'Valor não reconhecido';
     return normalized;
   }
 
@@ -333,7 +339,59 @@
     }
   }
 
+  function paymentLabel(method, installments) {
+    if (!method) return 'Não informado';
+    const label = paymentMethods[method] || 'Valor não reconhecido';
+    return method === 'cartao_credito' && installments ? `${label} · ${installments}x` : label;
+  }
+
+  // Lembretes pessoais: o painel trabalha no horário de Brasília (UTC-3, sem horário de verão desde 2019).
+  function reminderLocalToIso(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw new TypeError('Data e hora do lembrete inválidas.');
+    const date = new Date(`${value}:00-03:00`);
+    if (!Number.isFinite(date.getTime())) throw new TypeError('Data e hora do lembrete inválidas.');
+    return date.toISOString();
+  }
+
+  function reminderIsoToLocal(value) {
+    const time = Date.parse(value);
+    if (!Number.isFinite(time)) return '';
+    return new Date(time - 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  }
+
+  function formatReminderTime(value) {
+    const time = Date.parse(value);
+    if (!Number.isFinite(time)) return 'Data indisponível';
+    return new Date(time).toLocaleString('pt-BR', { timeZone: saoPauloTimeZone, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function buildReminderPayload(text, localDateTime, now = Date.now()) {
+    const texto = String(text ?? '').trim();
+    if (!texto) throw new TypeError('Escreva o texto do lembrete.');
+    if (texto.length > 500) throw new TypeError('O lembrete pode ter no máximo 500 caracteres.');
+    const lembrar_em = reminderLocalToIso(localDateTime);
+    if (Date.parse(lembrar_em) <= now) throw new TypeError('Escolha um dia e horário no futuro.');
+    return Object.freeze({ texto, lembrar_em });
+  }
+
+  function dueReminders(reminders, now = Date.now()) {
+    return (Array.isArray(reminders) ? reminders : [])
+      .filter(row => row && row.ativo === true && Number.isFinite(Date.parse(row.lembrar_em)) && Date.parse(row.lembrar_em) <= now)
+      .sort((a, b) => Date.parse(a.lembrar_em) - Date.parse(b.lembrar_em));
+  }
+
   function buildUpdatePayload(field, value) {
+    if (field === 'forma_pagamento') {
+      if (value === '' || value === null) return Object.freeze({ forma_pagamento: null, parcelas: null });
+      if (!Object.prototype.hasOwnProperty.call(paymentMethods, value)) throw new TypeError('Forma de pagamento inválida.');
+      return Object.freeze(value === 'cartao_credito' ? { forma_pagamento: value } : { forma_pagamento: value, parcelas: null });
+    }
+    if (field === 'parcelas') {
+      if (value === '' || value === null) return Object.freeze({ parcelas: null });
+      const installments = Number(value);
+      if (!Number.isInteger(installments) || installments < 1 || installments > maxInstallments) throw new TypeError('Número de parcelas inválido.');
+      return Object.freeze({ parcelas: installments });
+    }
     if (field === 'status_orcamento') {
       if (value === '' || value === null) return Object.freeze({status_orcamento:null});
       if (Object.prototype.hasOwnProperty.call(budgetStatuses, value)) return Object.freeze({status_orcamento:value});
@@ -565,6 +623,15 @@
     LOGISTICS: logistics,
     CLIENT_MODALITIES: clientModalities,
     BUDGET_STATUSES: budgetStatuses,
+    PAYMENT_METHODS: paymentMethods,
+    MAX_INSTALLMENTS: maxInstallments,
+    REMINDER_TABLE: 'expert_blenders_os_lembretes',
+    paymentLabel,
+    reminderLocalToIso,
+    reminderIsoToLocal,
+    formatReminderTime,
+    buildReminderPayload,
+    dueReminders,
     formatCurrency,
     normalizeServiceType,
     serviceTypeLabel,
