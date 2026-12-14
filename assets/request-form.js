@@ -2,6 +2,7 @@
   'use strict';
   const WEB_ORDER_WEBHOOK = 'https://n8n.smartdatatech.com.br/webhook/blender-expert-web-order-v1';
   const WEB_CUSTOMER_WEBHOOK = 'https://n8n.smartdatatech.com.br/webhook/blender-expert-web-customer-v1';
+  const CUSTOMER_LOOKUP_WEBHOOK = 'https://n8n.smartdatatech.com.br/webhook/blender-expert-web-customer-lookup-v1';
   const REQUEST_ID_KEY = 'expert-blenders-web-order-pending-id';
   const SUBMITTED_AT_KEY = 'expert-blenders-web-order-pending-submitted-at';
   const digits = value => String(value || '').replace(/\D/g, '');
@@ -67,6 +68,64 @@
       syncPersonFields(form);
     }
   });
+  // Consulta do cadastro ao sair do campo CPF/CNPJ. Só informa: nunca bloqueia o envio,
+  // e qualquer falha da consulta é ignorada (o n8n valida de novo ao receber o pedido).
+  let lookupController = null;
+  let lastLookup = '';
+  function lookupBox(input) {
+    let box = input.parentElement.querySelector('.request-lookup');
+    if (!box) {
+      box = document.createElement('small');
+      box.className = 'request-lookup';
+      box.setAttribute('aria-live', 'polite');
+      input.insertAdjacentElement('afterend', box);
+    }
+    return box;
+  }
+  function showLookup(box, kind, message, withSignup = false) {
+    box.textContent = message;
+    box.dataset.kind = kind;
+    box.hidden = !message;
+    if (withSignup) {
+      const embed = new URLSearchParams(location.search).get('embed') === '1' ? '?embed=1' : '';
+      box.insertAdjacentHTML('beforeend', ` <a href="/${embed}#/clientes/novo">Faça seu cadastro aqui</a> ou fale com a equipe pelo WhatsApp (11) 91000-4223.`);
+    }
+  }
+  async function lookupCustomer(input) {
+    const doc = String(input.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const box = lookupBox(input);
+    if (doc === lastLookup) return;
+    lastLookup = doc;
+    lookupController?.abort();
+    if (!doc) { showLookup(box, '', ''); return; }
+    if (!validDocument(doc)) { showLookup(box, 'error', 'Confira o CPF ou CNPJ informado.'); return; }
+    showLookup(box, 'info', 'Consultando cadastro…');
+    lookupController = new AbortController();
+    const signal = AbortSignal.any ? AbortSignal.any([lookupController.signal, AbortSignal.timeout(15000)]) : lookupController.signal;
+    try {
+      const response = await fetch(CUSTOMER_LOOKUP_WEBHOOK, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cliente_documento: doc }), credentials: 'omit', redirect: 'error', signal
+      });
+      const result = await response.json().catch(() => ({}));
+      if (doc !== lastLookup) return;
+      if (result.status === 'found') showLookup(box, 'success', `✓ Cadastro encontrado${result.nome ? `: ${result.nome}` : ''}.`);
+      else if (result.status === 'not_found') showLookup(box, 'error', 'CPF/CNPJ não localizado no cadastro.', true);
+      else if (['inactive', 'review', 'invalid_document'].includes(result.status)) showLookup(box, result.status === 'invalid_document' ? 'error' : 'warn', result.message || '');
+      else showLookup(box, '', '');
+    } catch (error) {
+      if (error.name !== 'AbortError' && doc === lastLookup) { showLookup(box, '', ''); lastLookup = ''; }
+    }
+  }
+  document.addEventListener('focusout', event => {
+    if (event.target.name === 'cliente_documento' && event.target.closest?.('#request-form')) lookupCustomer(event.target);
+  });
+  document.addEventListener('input', event => {
+    if (event.target.name !== 'cliente_documento' || !event.target.closest?.('#request-form')) return;
+    const box = event.target.parentElement.querySelector('.request-lookup');
+    if (box && box.dataset.kind !== 'info') { showLookup(box, '', ''); lastLookup = ''; }
+  });
+
   document.addEventListener('submit', async event => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
