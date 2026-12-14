@@ -1541,6 +1541,8 @@
       return;
     }
     if (target?.id === 'real-dashboard-anchor') {
+      // Enquanto o ano está sendo digitado (0002, 0020…) não redesenha, senão a digitação se perde.
+      if (!target.value || !dateYearOk(target.value)) return;
       dashboardFilters.anchor = target.value;
       render();
       return;
@@ -1555,7 +1557,42 @@
       render();
       return;
     }
+    if (target?.matches('input[type="date"][data-real-field]')) {
+      // Datas digitadas à mão: o navegador dispara "change" a cada dígito do ano.
+      // Só salva ao sair do campo (ou Enter), para não redesenhar no meio da digitação.
+      if (document.activeElement === target) { target.dataset.pendingDate = '1'; return; }
+      void saveDateField(target);
+      return;
+    }
     if (target?.matches('[data-real-field]')) void updateCard(target);
+  }
+
+  function dateYearOk(value) {
+    if (value === '') return true;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const year = Number(value.slice(0, 4));
+    return year >= 2000 && year <= 2100;
+  }
+
+  function saveDateField(target) {
+    delete target.dataset.pendingDate;
+    if (target.value === target.defaultValue) return;
+    if (!dateYearOk(target.value)) {
+      target.value = target.defaultValue;
+      feedback = { tone: 'error', text: 'Data não salva: o ano precisa ter 4 dígitos, entre 2000 e 2100 (ex.: 20/12/2026).' };
+      render();
+      return;
+    }
+    return updateCard(target);
+  }
+
+  function onDateFocusOut(event) {
+    const target = event.target;
+    if (target?.matches?.('input[type="date"][data-real-field]') && target.dataset.pendingDate) void saveDateField(target);
+  }
+
+  function onDateKeydown(event) {
+    if (event.key === 'Enter' && event.target?.matches?.('input[type="date"][data-real-field]')) { event.preventDefault(); event.target.blur(); }
   }
 
   function onSubmit(event) {
@@ -1650,6 +1687,8 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDueReminders(); });
   document.addEventListener('input', onInput);
   document.addEventListener('change', onChange);
+  document.addEventListener('focusout', onDateFocusOut);
+  document.addEventListener('keydown', onDateKeydown);
   document.addEventListener('submit', onSubmit);
   document.addEventListener('click', onClick);
   document.addEventListener('dragstart', onDragStart);

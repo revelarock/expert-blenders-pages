@@ -287,7 +287,36 @@
     if(event.target.id==='orders-stage'){stageFilter=event.target.value;render();return;}
     if(event.target.id==='orders-priority'){priorityFilter=event.target.value;render();return;}
     if(event.target.id==='orders-month'){monthFilter=event.target.value;render();return;}
+    if(event.target.matches('input[type="date"][data-orders-field]')){
+      // Datas digitadas à mão: o navegador dispara "change" a cada dígito do ano.
+      // Só salva ao sair do campo (ou Enter), para não redesenhar no meio da digitação.
+      if(document.activeElement===event.target){event.target.dataset.pendingDate='1';return;}
+      void saveDateField(event.target);return;
+    }
     if(event.target.matches('[data-orders-field]'))void updateCardField(event.target);
+  });
+  function dateYearOk(value){
+    if(value==='')return true;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+    const year=Number(value.slice(0,4));
+    return year>=2000&&year<=2100;
+  }
+  function saveDateField(target){
+    delete target.dataset.pendingDate;
+    if(target.value===target.defaultValue)return;
+    if(!dateYearOk(target.value)){
+      target.value=target.defaultValue;
+      feedback='Data não salva: o ano precisa ter 4 dígitos, entre 2000 e 2100 (ex.: 20/12/2026).';
+      render();return;
+    }
+    return updateCardField(target);
+  }
+  document.addEventListener('focusout',event=>{
+    if(!active())return;
+    if(event.target?.matches?.('input[type="date"][data-orders-field]')&&event.target.dataset.pendingDate)void saveDateField(event.target);
+  });
+  document.addEventListener('keydown',event=>{
+    if(active()&&event.key==='Enter'&&event.target?.matches?.('input[type="date"][data-orders-field]')){event.preventDefault();event.target.blur();}
   });
   document.addEventListener('click',async event=>{
     if(!active())return;
