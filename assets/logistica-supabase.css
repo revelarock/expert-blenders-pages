@@ -5,7 +5,7 @@
 .logistics-summary article { display: grid; gap: 7px; border: 1px solid #e5e8ec; border-radius: 10px; background: #fff; padding: 15px; }
 .logistics-summary span { color: #7d8997; font-size: .72rem; }
 .logistics-summary strong { color: #304760; font-size: 1.6rem; line-height: 1; }
-.logistics-filters { display: grid; grid-template-columns: minmax(110px, .65fr) minmax(150px, 1fr) minmax(180px, 1.1fr) minmax(210px, 1.5fr) auto; align-items: end; gap: 10px; margin: 18px 0 22px; }
+.logistics-filters { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(130px, .8fr) minmax(160px, 1fr) minmax(180px, 1.1fr) minmax(180px, 1.3fr) auto; align-items: end; gap: 10px; margin: 18px 0 22px; }
 .logistics-filters label, .logistics-status, .logistics-notes { display: grid; gap: 6px; color: #697687; font-size: .7rem; font-weight: 700; }
 .logistics-filters select, .logistics-filters input, .logistics-status select, .logistics-notes textarea { min-width: 0; width: 100%; border: 1px solid #dfe4e9; border-radius: 8px; background: #fff; color: #344258; font: inherit; padding: 10px 11px; }
 .logistics-filters select:focus, .logistics-filters input:focus, .logistics-status select:focus, .logistics-notes textarea:focus { outline: 3px solid #4284c426; border-color: #598bb4; }
@@ -83,3 +83,12 @@
 .logistics-pickups p { font-size: .875rem; }
 
 .logistics-card[data-priority="baixa"]{background:#edf8ef;border-left:6px solid #32924e}.logistics-card[data-priority="media"]{background:#edf4ff;border-left:6px solid #3978ca}.logistics-card[data-priority="alta"]{background:#fff3dd;border-left:6px solid #d88514}.logistics-card[data-priority="urgente"]{background:#ffe6e6;border-left:6px solid #c51f32}
+
+/* Filtro de mês, botão de entrega e itens sem data (2026-12-14) */
+.logistics-filters .logistics-check { display: flex; align-items: center; gap: 8px; min-height: 42px; color: #4a5a6e; font-size: .74rem; cursor: pointer; white-space: nowrap; }
+.logistics-filters .logistics-check input { width: 18px; min-height: 0; height: 18px; margin: 0; accent-color: #28704f; }
+.logistics-card .logistics-deliver { margin: 6px 0 2px; }
+.logistics-delivered { color: #28704f; font-weight: 700; }
+.logistics-card.is-delivered { opacity: .72; }
+.logistics-nodate { display: inline-block; border-radius: 6px; background: #fff1d6; color: #8a5a12; padding: 1px 6px; font-weight: 700; }
+@media (max-width: 1050px) { .logistics-filters .logistics-check { grid-column: 1 / -1; } }
