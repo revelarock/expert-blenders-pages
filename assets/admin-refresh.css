@@ -41,6 +41,10 @@
 .real-compact-equipment { color: var(--eb-muted, #6b5d52); font-size: .8rem; line-height: 1.4; }
 .real-compact-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .real-compact-date { color: var(--eb-muted, #6b5d52); font-size: .75rem; }
+.real-compact-dates { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.real-compact-dates .real-compact-date { font-size: .8rem; }
+.real-compact-dates strong { color: var(--eb-espresso, #3b2a20); font-weight: 600; }
+.real-compact-dates [data-empty="true"] strong { color: var(--eb-muted, #6b5d52); font-weight: 400; font-style: italic; }
 .real-compact-priority { border-radius: 999px; padding: 1px 8px; font-size: .7rem; font-weight: 700; line-height: 1.5; color: #fff; background: #8c7b6b; }
 
 /* Prioridade: a média deixa de ser azul; cor sempre acompanhada de texto. */

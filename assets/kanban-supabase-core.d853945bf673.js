@@ -491,6 +491,16 @@
     }
   }
 
+  // Data curta para os cards: "15/12" no ano corrente, "15/12/27" em outro ano.
+  function shortDateLabel(value, now = new Date()) {
+    if (value === null || value === undefined || value === '') return '';
+    const key = saoPauloDateKey(value);
+    if (!key) return '';
+    const [year, month, day] = key.split('-');
+    const currentYear = (saoPauloDateKey(now) || '').slice(0, 4);
+    return year === currentYear ? `${day}/${month}` : `${day}/${month}/${year.slice(2)}`;
+  }
+
   function addCalendarDays(dateKey, amount) {
     if (!validDateKey(dateKey) || !Number.isInteger(amount)) return null;
     const [year, month, day] = dateKey.split('-').map(Number);
@@ -637,6 +647,7 @@
     serviceTypeLabel,
     serviceTypeCounts,
     saoPauloDateKey,
+    shortDateLabel,
     periodBounds,
     dashboardMetrics,
     buildContaAzulImportKey,
