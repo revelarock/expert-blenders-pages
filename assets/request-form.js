@@ -5,6 +5,7 @@
   const CUSTOMER_LOOKUP_WEBHOOK = 'https://n8n.smartdatatech.com.br/webhook/blender-expert-web-customer-lookup-v1';
   const REQUEST_ID_KEY = 'expert-blenders-web-order-pending-id';
   const SUBMITTED_AT_KEY = 'expert-blenders-web-order-pending-submitted-at';
+  const REQUEST_OWNER_KEY = 'expert-blenders-web-order-pending-owner';
   const digits = value => String(value || '').replace(/\D/g, '');
   const normalizeWhatsapp = value => {
     let phone = digits(value);
@@ -31,6 +32,15 @@
     const a = dv(doc.slice(0, 12), [5,4,3,2,9,8,7,6,5,4,3,2]);
     const b = dv(doc.slice(0, 12) + a, [6,5,4,3,2,9,8,7,6,5,4,3,2]);
     return doc.slice(12) === a + b;
+  }
+  // O protocolo pendente só vale para o mesmo cliente e a mesma máquina: repetir o envio mantém o
+  // protocolo (a fila não cria OS dupla) e um pedido diferente recebe outro. Guarda só um resumo, sem o CPF/CNPJ.
+  function requestOwner(...values) {
+    let hash = 2166136261;
+    for (const ch of JSON.stringify(values.map(value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase()))) {
+      hash = Math.imul(hash ^ ch.codePointAt(0), 16777619);
+    }
+    return (hash >>> 0).toString(36);
   }
   function setStatus(box, message, kind = 'error') {
     box.textContent = message;
@@ -270,7 +280,9 @@
       form.elements.whatsapp.focus();
       return;
     }
-    const pendingId = sessionStorage.getItem(REQUEST_ID_KEY) || `web-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
+    const owner = requestOwner(documentId, data.get('equipamento'), data.get('serie'), data.get('marca'), data.get('modelo'));
+    const samePending = sessionStorage.getItem(REQUEST_OWNER_KEY) === owner;
+    const pendingId = (samePending && sessionStorage.getItem(REQUEST_ID_KEY)) || `web-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
     const payload = {
       request_id: pendingId,
       website: String(data.get('website') || '').trim(),
@@ -289,10 +301,11 @@
       consent: data.get('consent') === 'on',
       confirmado: true,
       consent_text_version: 'assistencia-web-2026-11-25',
-      submitted_at: sessionStorage.getItem(SUBMITTED_AT_KEY) || new Date().toISOString()
+      submitted_at: (samePending && sessionStorage.getItem(SUBMITTED_AT_KEY)) || new Date().toISOString()
     };
     sessionStorage.setItem(REQUEST_ID_KEY, pendingId);
     sessionStorage.setItem(SUBMITTED_AT_KEY, payload.submitted_at);
+    sessionStorage.setItem(REQUEST_OWNER_KEY, owner);
     button.disabled = true;
     button.textContent = 'Enviando…';
     let result = {};
@@ -309,11 +322,11 @@
       document.querySelector('#success-panel').hidden = false;
       sessionStorage.removeItem(REQUEST_ID_KEY);
       sessionStorage.removeItem(SUBMITTED_AT_KEY);
+      sessionStorage.removeItem(REQUEST_OWNER_KEY);
       document.querySelector('#success-panel').focus();
     } catch (error) {
       const notFound = ['not_found', 'customer_not_found', 'cadastro_nao_identificado'].includes(String(result.status || '').toLowerCase());
       if (notFound) {
-        sessionStorage.removeItem(SUBMITTED_AT_KEY);
         setStatus(status, 'Cadastro não identificado. Confira o CPF ou CNPJ informado. ');
         const embed = new URLSearchParams(location.search).get('embed') === '1' ? '?embed=1' : '';
         status.insertAdjacentHTML('beforeend', `Ainda não é cliente? <a href="/${embed}#/clientes/novo">Faça seu cadastro aqui</a> ou fale com a equipe pelo WhatsApp (11) 91000-4223.`);
@@ -322,9 +335,6 @@
         setStatus(status, result.message || (error.name === 'TimeoutError'
           ? 'O envio demorou. Confira se recebeu confirmação antes de tentar novamente.'
           : 'Não foi possível confirmar o envio. Tente novamente em instantes ou fale com a equipe pelo WhatsApp.'));
-        if (['inactive_customer','invalid_customer','ambiguous_customer','invalid_input'].includes(String(result.status || ''))) {
-          sessionStorage.removeItem(REQUEST_ID_KEY); sessionStorage.removeItem(SUBMITTED_AT_KEY);
-        }
       }
     } finally {
       button.disabled = false;
