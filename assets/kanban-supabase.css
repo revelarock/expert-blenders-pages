@@ -224,6 +224,7 @@
 .real-stalled-list dt { margin-bottom: 4px; color: #667085; font-size: .7rem; }
 .real-stalled-list dd { margin: 0; color: #344258; font-size: .78rem; line-height: 1.5; overflow-wrap: anywhere; }
 .real-sla-panel { border-color: #cfdcd3; border-left-color: #2f7a52; background: #f7fbf8; color: #2f4a3b; }
+.real-sla-panel .real-stalled-list dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .real-sla-panel .real-stalled-count { border-color: #cfdcd3; background: #e8f3ec; }
 .real-sla-panel .real-sla-status { color: #246342; font-weight: 700; }
 .real-sla-panel[data-sla-alert="true"] { border-color: #ecc8c2; border-left-color: #b3362a; background: #fff8f7; color: #5c2f29; }
@@ -281,7 +282,7 @@
   .real-stalled-panel { padding: 15px; }
   .real-stalled-toggle { align-items: flex-start; flex-direction: column; }
   .real-stalled-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .real-stalled-list dl { grid-template-columns: 1fr; }
+  .real-stalled-list dl, .real-sla-panel .real-stalled-list dl { grid-template-columns: 1fr; }
   .real-stalled-identity { align-items: flex-start; flex-direction: column; gap: 4px; }
   .real-older-pending-list li { align-items: flex-start; flex-direction: column; }
   .real-older-pending-list li span { text-align: left; }

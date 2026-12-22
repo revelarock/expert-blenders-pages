@@ -607,20 +607,26 @@
   }
 
   function slaCallsHTML() {
-    const sla = core.slaCalls(cards, Date.now());
+    const unclassified = core.slaCalls(cards, Date.now()).unclassified;
+    return slaPanelHTML('manutencao', 'SLA de Manutenção · prazo de 15 dias corridos', unclassified)
+      + slaPanelHTML('implementacao', 'SLA de Locação · prazo de 48 horas corridas', unclassified);
+  }
+
+  function slaPanelHTML(type, title, unclassified) {
+    const sla = core.slaCalls(cards.filter(card => core.normalizeServiceType(card.tipo) === type), Date.now());
+    const typeLabel = core.SERVICE_TYPES[type];
     const list = sla.items.length
       ? `<ul class="real-stalled-list">${sla.items.map(item => `<li data-sla-overdue="${item.overdue}"><div class="real-stalled-identity"><strong>OS ${escapeHTML(text(item.numero_os))}</strong><span>${escapeHTML(text(item.cliente_nome, 'Cliente não informado'))}</span></div>
-          <dl><div><dt>Tipo</dt><dd>${escapeHTML(core.SERVICE_TYPES[item.type])}</dd></div>
-          <div><dt>Etapa</dt><dd>${escapeHTML(core.STAGES[item.etapa] || 'Etapa não reconhecida')}</dd></div>
+          <dl><div><dt>Etapa</dt><dd>${escapeHTML(core.STAGES[item.etapa] || 'Etapa não reconhecida')}</dd></div>
           <div><dt>Prazo final</dt><dd>${escapeHTML(formatDate(new Date(item.dueMs).toISOString()))}</dd></div>
           <div><dt>Situação</dt><dd class="real-sla-status">${item.overdue ? 'Vencido há' : 'Vence em'} ${escapeHTML(core.formatSlaDuration(item.remainingMs))}</dd></div></dl></li>`).join('')}</ul>`
-      : '<p class="real-stalled-empty">Nenhuma OS aberta de Manutenção ou Locação.</p>';
-    return `<section class="real-stalled-panel real-sla-panel" aria-labelledby="real-sla-title" data-sla-alert="${sla.overdue > 0}">
+      : '<p class="real-stalled-empty">Nenhuma OS aberta deste tipo.</p>';
+    return `<section class="real-stalled-panel real-sla-panel" aria-labelledby="real-sla-title-${type}" data-sla-type="${type}" data-sla-alert="${sla.overdue > 0}">
       <details class="real-stalled-disclosure"><summary class="real-stalled-toggle"><span class="real-stalled-heading">
-        <span id="real-sla-title" class="real-stalled-title" role="heading" aria-level="2">SLA de atendimento · Manutenção 15 dias · Locação 48 horas</span><span class="real-stalled-count" role="status" aria-live="polite"><strong>${sla.overdue}</strong> fora do prazo</span></span>
+        <span id="real-sla-title-${type}" class="real-stalled-title" role="heading" aria-level="2">${title}</span><span class="real-stalled-count" role="status" aria-live="polite"><strong>${sla.overdue}</strong> fora do prazo</span></span>
         <span class="real-disclosure-action"><span class="real-disclosure-expand">Expandir lista</span><span class="real-disclosure-collapse">Recolher lista</span><span class="real-disclosure-chevron" aria-hidden="true">›</span></span>
       </summary><div class="real-stalled-content">
-      <p class="real-stalled-note">Prazo em dias e horas corridos, contado da abertura da OS até ela ser finalizada. ${sla.items.length - sla.overdue} OS dentro do prazo.${sla.unclassified ? ` ${sla.unclassified} OS em A classificar, sem SLA até o tipo ser escolhido.` : ''}</p>
+      <p class="real-stalled-note">Somente OS de ${typeLabel}. Prazo contado da abertura da OS até ela ser finalizada. ${sla.items.length - sla.overdue} OS dentro do prazo.${unclassified ? ` ${unclassified} OS em A classificar, sem SLA até o tipo ser escolhido.` : ''}</p>
       ${sla.validNow ? list : '<p class="real-stalled-empty">Relógio indisponível; não foi possível calcular o SLA.</p>'}
       ${sla.invalidCreatedAt ? `<p class="real-stalled-note">${sla.invalidCreatedAt} OS sem data de abertura válida: SLA não calculado.</p>` : ''}
       </div></details>
