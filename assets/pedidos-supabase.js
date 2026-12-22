@@ -142,8 +142,8 @@
   }
   function queueHTML(countedCards = cards) {
     const counts = core().serviceTypeCounts(countedCards);
-    const tabs = [['all', 'Conjunto', counts.all], ['manutencao', 'Manutenção', counts.manutencao], ['implementacao', 'Implementação', counts.implementacao], ['a_classificar', 'A classificar', counts.a_classificar]];
-    return `<p class="real-queue-summary" role="status" aria-live="polite">Distribuição atual: ${counts.manutencao} Manutenção · ${counts.implementacao} Implementação · ${counts.a_classificar} A classificar.</p><div class="real-queue-tabs" role="group" aria-label="Filtros de tipo de atendimento">${tabs.map(([value,label,count])=>`<button type="button" class="real-queue-tab ${serviceTypeFilter===value?'is-active':''}" data-orders-type="${value}" aria-pressed="${serviceTypeFilter===value}">${label}<span>${count}</span></button>`).join('')}</div><p class="real-queue-context">${serviceTypeFilter==='all'?'Visão conjunta · Manutenção e Implementação identificadas em cada cartão':`Fila selecionada · ${esc(core().SERVICE_TYPES[serviceTypeFilter]||'A classificar')}`}</p>`;
+    const tabs = [['all', 'Conjunto', counts.all], ['manutencao', 'Manutenção', counts.manutencao], ['implementacao', 'Locação', counts.implementacao], ['a_classificar', 'A classificar', counts.a_classificar]];
+    return `<p class="real-queue-summary" role="status" aria-live="polite">Distribuição atual: ${counts.manutencao} Manutenção · ${counts.implementacao} Locação · ${counts.a_classificar} A classificar.</p><div class="real-queue-tabs" role="group" aria-label="Filtros de tipo de atendimento">${tabs.map(([value,label,count])=>`<button type="button" class="real-queue-tab ${serviceTypeFilter===value?'is-active':''}" data-orders-type="${value}" aria-pressed="${serviceTypeFilter===value}">${label}<span>${count}</span></button>`).join('')}</div><p class="real-queue-context">${serviceTypeFilter==='all'?'Visão conjunta · Manutenção e Locação identificadas em cada cartão':`Fila selecionada · ${esc(core().SERVICE_TYPES[serviceTypeFilter]||'A classificar')}`}</p>`;
   }
   function render() {
     if (!active()) return;

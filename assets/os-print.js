@@ -26,7 +26,7 @@
     frame.style.cssText = 'width:100%;height:calc(100% - 60px);border:1px solid #ddd;background:white';
     const field = (label, value) => `<div class="field"><b>${esc(label)}</b><div>${val(value)}</div></div>`;
     const section = (label, value, lines = false) => `<section><h2>${esc(label)}</h2><div class="content ${lines && !value ? 'lines' : ''}">${value ? val(value) : ' '}</div></section>`;
-    const serviceTypes = {manutencao:'Manutenção',implementacao:'Implementação'};
+    const serviceTypes = {manutencao:'Manutenção',implementacao:'Locação'};
     const logo = new URL('/assets/expert-blenders-logo.webp', location.origin).href;
     const cep = String(card.cliente_cep || '').replace(/^(\d{5})(\d{3})$/, '$1-$2');
     frame.srcdoc = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>OS ${esc(card.numero_os)} — Expert Blenders</title><style>

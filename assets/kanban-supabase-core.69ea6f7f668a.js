@@ -33,7 +33,7 @@
     column !== 'whatsapp_number' && column !== 'cliente_documento'));
   const serviceTypes = Object.freeze({
     manutencao: 'Manutenção',
-    implementacao: 'Implementação',
+    implementacao: 'Locação', // valor antigo no banco; o nome mostrado mudou em 22/12/2026
     a_classificar: 'A classificar'
   });
   const logistics = Object.freeze({ a_retirar: 'A Retirar', a_entregar: 'A Entregar', manutencao_no_local: 'Manutenção no local' });
@@ -304,6 +304,37 @@
     }
     items.sort((a, b) => a.updatedMs - b.updatedMs);
     return Object.freeze({ items: Object.freeze(items), invalidUpdatedAt, validNow: true });
+  }
+
+  // SLA por tipo de atendimento, contado em horas corridas desde a abertura da OS (created_at).
+  const slaHours = Object.freeze({ manutencao: 15 * 24, implementacao: 48 });
+  function slaCalls(records, nowMs = Date.now()) {
+    const items = [];
+    let unclassified = 0;
+    let invalidCreatedAt = 0;
+    if (typeof nowMs !== 'number' || !Number.isFinite(nowMs)) {
+      return Object.freeze({ items: Object.freeze(items), overdue: 0, unclassified, invalidCreatedAt, validNow: false });
+    }
+    for (const row of Array.isArray(records) ? records : []) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) || row.etapa === 'finalizado') continue;
+      const type = normalizeServiceType(row.tipo);
+      if (!slaHours[type]) { unclassified += 1; continue; }
+      const openedMs = typeof row.created_at === 'string' ? Date.parse(row.created_at.trim().replace(' ', 'T')) : NaN;
+      if (!Number.isFinite(openedMs)) { invalidCreatedAt += 1; continue; }
+      const dueMs = openedMs + slaHours[type] * 60 * 60 * 1000;
+      items.push(Object.freeze({ numero_os: row.numero_os, cliente_nome: row.cliente_nome, etapa: row.etapa, type,
+        dueMs, remainingMs: dueMs - nowMs, overdue: nowMs > dueMs }));
+    }
+    items.sort((a, b) => a.dueMs - b.dueMs);
+    return Object.freeze({ items: Object.freeze(items), overdue: items.filter(item => item.overdue).length, unclassified, invalidCreatedAt, validNow: true });
+  }
+
+  function formatSlaDuration(ms) {
+    if (typeof ms !== 'number' || !Number.isFinite(ms)) return 'Tempo indisponível';
+    const minutes = Math.floor(Math.abs(ms) / 60000);
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor(minutes / 60) % 24;
+    return days ? `${days} ${days === 1 ? 'dia' : 'dias'}${hours ? ` e ${hours}h` : ''}` : `${hours}h ${minutes % 60}min`;
   }
 
   function formatStalledDuration(elapsedMs) {
@@ -659,6 +690,8 @@
     canApplyWhatsAppResult,
     stalledCalls,
     formatStalledDuration,
+    slaCalls,
+    formatSlaDuration,
     isAdminSession,
     buildCardTarget,
     canMoveCardToStage,

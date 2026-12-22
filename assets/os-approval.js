@@ -3,7 +3,7 @@
   // Pedido de aprovação do orçamento: prepara a mensagem e abre o WhatsApp ou o
   // e-mail de quem está operando o painel. Nada é enviado automaticamente.
   const COMPANY_WHATSAPP = '(11) 91000-4223';
-  const serviceTypes = { manutencao: 'manutenção', implementacao: 'implementação' };
+  const serviceTypes = { manutencao: 'manutenção', implementacao: 'locação' };
   const clean = value => String(value ?? '').trim();
   const digits = value => String(value ?? '').replace(/\D/g, '');
 

@@ -546,10 +546,10 @@
     const tabs = [
       ['all', 'Conjunto', counts.all],
       ['manutencao', 'Manutenção', counts.manutencao],
-      ['implementacao', 'Implementação', counts.implementacao],
+      ['implementacao', 'Locação', counts.implementacao],
       ['a_classificar', 'A classificar', counts.a_classificar]
     ];
-    return `<p class="real-queue-summary" role="status" aria-live="polite">Distribuição atual: ${counts.manutencao} Manutenção · ${counts.implementacao} Implementação · ${counts.a_classificar} A classificar.</p>
+    return `<p class="real-queue-summary" role="status" aria-live="polite">Distribuição atual: ${counts.manutencao} Manutenção · ${counts.implementacao} Locação · ${counts.a_classificar} A classificar.</p>
       <div class="real-queue-tabs" role="group" aria-label="Filas de atendimento">${tabs.map(([value, label, count]) =>
       `<button type="button" class="real-queue-tab ${serviceTypeFilter === value ? 'is-active' : ''}"
         data-real-service-type-filter="${value}" aria-pressed="${serviceTypeFilter === value}">${label}<span>${count}</span></button>`).join('')}</div>`;
@@ -602,6 +602,27 @@
       <p class="real-stalled-note">Todos os cartões carregados, sem os filtros do quadro ou dos gráficos. Não finalizados com updated_at anterior a agora menos 24 horas. Cálculo em UTC; datas exibidas em America/Sao_Paulo. Atualizado junto com os dados do quadro.</p>
       ${stalled.validNow ? list : '<p class="real-stalled-empty">Relógio indisponível; não foi possível calcular chamados parados.</p>'}
       ${stalled.invalidUpdatedAt ? `<p class="real-stalled-note">${stalled.invalidUpdatedAt} chamado(s) não finalizado(s) sem timestamp válido em updated_at: tempo parado não calculado.</p>` : ''}
+      </div></details>
+    </section>`;
+  }
+
+  function slaCallsHTML() {
+    const sla = core.slaCalls(cards, Date.now());
+    const list = sla.items.length
+      ? `<ul class="real-stalled-list">${sla.items.map(item => `<li data-sla-overdue="${item.overdue}"><div class="real-stalled-identity"><strong>OS ${escapeHTML(text(item.numero_os))}</strong><span>${escapeHTML(text(item.cliente_nome, 'Cliente não informado'))}</span></div>
+          <dl><div><dt>Tipo</dt><dd>${escapeHTML(core.SERVICE_TYPES[item.type])}</dd></div>
+          <div><dt>Etapa</dt><dd>${escapeHTML(core.STAGES[item.etapa] || 'Etapa não reconhecida')}</dd></div>
+          <div><dt>Prazo final</dt><dd>${escapeHTML(formatDate(new Date(item.dueMs).toISOString()))}</dd></div>
+          <div><dt>Situação</dt><dd class="real-sla-status">${item.overdue ? 'Vencido há' : 'Vence em'} ${escapeHTML(core.formatSlaDuration(item.remainingMs))}</dd></div></dl></li>`).join('')}</ul>`
+      : '<p class="real-stalled-empty">Nenhuma OS aberta de Manutenção ou Locação.</p>';
+    return `<section class="real-stalled-panel real-sla-panel" aria-labelledby="real-sla-title" data-sla-alert="${sla.overdue > 0}">
+      <details class="real-stalled-disclosure"><summary class="real-stalled-toggle"><span class="real-stalled-heading">
+        <span id="real-sla-title" class="real-stalled-title" role="heading" aria-level="2">SLA de atendimento · Manutenção 15 dias · Locação 48 horas</span><span class="real-stalled-count" role="status" aria-live="polite"><strong>${sla.overdue}</strong> fora do prazo</span></span>
+        <span class="real-disclosure-action"><span class="real-disclosure-expand">Expandir lista</span><span class="real-disclosure-collapse">Recolher lista</span><span class="real-disclosure-chevron" aria-hidden="true">›</span></span>
+      </summary><div class="real-stalled-content">
+      <p class="real-stalled-note">Prazo em dias e horas corridos, contado da abertura da OS até ela ser finalizada. ${sla.items.length - sla.overdue} OS dentro do prazo.${sla.unclassified ? ` ${sla.unclassified} OS em A classificar, sem SLA até o tipo ser escolhido.` : ''}</p>
+      ${sla.validNow ? list : '<p class="real-stalled-empty">Relógio indisponível; não foi possível calcular o SLA.</p>'}
+      ${sla.invalidCreatedAt ? `<p class="real-stalled-note">${sla.invalidCreatedAt} OS sem data de abertura válida: SLA não calculado.</p>` : ''}
       </div></details>
     </section>`;
   }
@@ -680,11 +701,12 @@
     return `${headerHTML('Ordem de Serviço', `${cards.length} cartão(ões) retornado(s) da tabela real · sessão ${escapeHTML(session?.user?.email || 'admin')}`, true)}
       ${safeMessageHTML()}
       ${stalledCallsHTML()}
+      ${slaCallsHTML()}
       ${dashboardHTML()}
       ${window.BlendersCalendar?.render(cards) || ''}
       <div class="real-board-summary"><h2>Ordens de serviço</h2><span class="real-summary-count">${visible.length} visível(is) · apenas dados retornados do banco de dados</span></div>
       ${serviceTypeQueueHTML()}
-      <p class="real-queue-context">${serviceTypeFilter === 'all' ? 'Visão conjunta · Manutenção e Implementação identificadas em cada cartão' : `Fila selecionada · ${escapeHTML(core.SERVICE_TYPES[serviceTypeFilter] || 'A classificar')}`}</p>
+      <p class="real-queue-context">${serviceTypeFilter === 'all' ? 'Visão conjunta · Manutenção e Locação identificadas em cada cartão' : `Fila selecionada · ${escapeHTML(core.SERVICE_TYPES[serviceTypeFilter] || 'A classificar')}`}</p>
       <div class="real-filter-row" aria-label="Filtros do quadro real">
         <input id="real-card-search" type="search" value="${escapeHTML(searchTerm)}" placeholder="Buscar OS, cliente, equipamento ou responsável" aria-label="Buscar cartões reais">
         <select id="real-stage-filter" aria-label="Filtrar por etapa"><option value="all" ${stageFilter === 'all' ? 'selected' : ''}>Todas as etapas</option>${Object.entries(core.STAGES).map(([value, label]) => `<option value="${value}" ${stageFilter === value ? 'selected' : ''}>${label}</option>`).join('')}</select>
@@ -694,7 +716,7 @@
       <div class="real-stats"><span class="real-stat"><strong>${visible.length}</strong> OS visíveis</span>${unrecognized}${`<div class="real-priority-legend" role="note"><span class="real-priority-legend-title">Cor do card = prioridade</span>${Object.entries(core.PRIORITIES).map(([v,l])=>`<span class="real-priority-legend-item" data-priority="${v}">${l}</span>`).join('')}</div>`}</div>
       ${unknownNotice}${unclassifiedNotice}<div class="real-kanban">${columns}${unknownCards}</div>
       <details class="real-system-info"><summary>Integração, classificação e segurança · OS reais</summary>${commonNoticeHTML()}
-        <div class="real-panel-notice"><strong>Classificação de atendimento ativa.</strong> Admins podem escolher Manutenção ou Implementação para uma OS existente; as alterações são auditadas pelo trigger do banco. OS sem tipo permanecem em A classificar. A coluna antiga de modalidade foi preservada para compatibilidade com integrações existentes.</div>
+        <div class="real-panel-notice"><strong>Classificação de atendimento ativa.</strong> Admins podem escolher Manutenção ou Locação para uma OS existente; as alterações são auditadas pelo trigger do banco. OS sem tipo permanecem em A classificar. A coluna antiga de modalidade foi preservada para compatibilidade com integrações existentes.</div>
         <div class="real-panel-notice"><strong>Dados do card:</strong> administradores podem completar equipamento, série, marca, modelo, defeito, solução e observações operacionais. O trigger registra alterações no histórico. Número da OS, cliente, documento e cidade de origem permanecem como referência; cards já existentes não são modificados por esta atualização.</div></details>
       <div class="real-board-actions"><button class="button button-small button-outline" id="real-refresh" type="button">Atualizar quadro</button><a class="button button-small button-outline" href="/#/home">Voltar ao site</a></div>`;
   }
