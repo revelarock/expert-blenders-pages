@@ -123,7 +123,7 @@
 
   function commonNoticeHTML() {
     return `<div class="real-panel-notice"><strong>Integração de entrada pendente de validação em produção.</strong>
-      Este painel consulta a Data API HTTPS do banco de dados somente após validar sessão e perfil admin. Não chama a fila Docker nem executa o n8n, não envia mensagens e não cria OS.
+      Este painel consulta a Data API HTTPS do banco de dados somente após validar sessão e perfil admin. Não chama a fila Docker, não envia mensagens e não cria OS; só o botão Encerrar aciona o n8n, para criar a venda no Conta Azul após confirmação.
       A publicação do workflow de homologação sem execuções registradas não comprova ingestão de produção. As OS exibidas são exclusivamente as retornadas pela tabela existente.
       As políticas RLS e os privilégios de coluna do banco de dados continuam sendo a barreira de segurança; a verificação no navegador não os substitui.</div>`;
   }
@@ -252,6 +252,21 @@
       `<option value="${n}" ${Number(card.parcelas) === n ? 'selected' : ''}>${n}x${n === 1 ? ' (à vista)' : ''}</option>`).join('');
     return `<label>Forma de pagamento<select data-real-field="forma_pagamento" data-request-id="${identity}" aria-label="Forma de pagamento da OS ${os}" ${disabled ? 'disabled' : ''}><option value="" ${!method ? 'selected' : ''}>Não informado</option>${methodOptions}</select></label>
         ${method === 'cartao_credito' ? `<label>Parcelas no cartão<select data-real-field="parcelas" data-request-id="${identity}" aria-label="Parcelas no cartão da OS ${os}" ${disabled ? 'disabled' : ''}><option value="" ${!card.parcelas ? 'selected' : ''}>Selecione</option>${installmentOptions}</select></label>` : ''}`;
+  }
+
+  function closingButtonHTML(card, identity, disabled) {
+    if (['criada', 'processando', 'revisar'].includes(card.venda_status)) return '';
+    return `<button class="button button-small" type="button" data-close-os="${identity}" ${disabled ? 'disabled' : ''}>Encerrar</button>`;
+  }
+
+  function closingStatusHTML(card) {
+    if (!card.venda_status) return '';
+    const label = core.SALE_STATUSES[card.venda_status] || 'Situação da venda não reconhecida';
+    const tone = { criada: 'success', processando: 'info' }[card.venda_status] || 'error';
+    let detail = card.venda_status === 'criada' ? ` nº ${text(card.venda_numero)}` : card.venda_mensagem ? `. ${card.venda_mensagem}` : '';
+    if (card.venda_status === 'processando') detail = Date.now() - Date.parse(card.venda_em) > 5 * 60 * 1000
+      ? ' há mais de 5 minutos. Confira no Conta Azul se a venda existe antes de criar outra.' : '. Atualize o quadro em instantes.';
+    return `<div class="real-message" data-sale-status="${escapeHTML(card.venda_status)}" data-tone="${tone}">${escapeHTML(label + detail)}</div>`;
   }
 
   function reminderDraft(requestId) {
@@ -462,7 +477,7 @@
           ${reminderCompactHTML(requestId)}<span class="real-compact-assignee"><span>Responsável</span> ${escapeHTML(text(card.responsavel, 'Não atribuído'))}</span></span>
         <span class="real-disclosure-action"><span class="real-disclosure-expand">Expandir</span><span class="real-disclosure-collapse">Recolher</span><span class="real-disclosure-chevron" aria-hidden="true">›</span></span>
       </summary><div class="real-card-content">
-      <div class="real-card-actions"><button class="button button-small button-outline" type="button" data-print-kanban="${identity}">Imprimir OS</button><button class="button button-small button-outline" type="button" data-approval-kanban="${identity}">Pedir aprovação</button></div><div class="real-card-head"><div class="real-card-tags">
+      <div class="real-card-actions"><button class="button button-small button-outline" type="button" data-print-kanban="${identity}">Imprimir OS</button><button class="button button-small button-outline" type="button" data-approval-kanban="${identity}">Pedir aprovação</button>${closingButtonHTML(card, identity, saving || readOnly)}</div>${closingStatusHTML(card)}<div class="real-card-head"><div class="real-card-tags">
         <span class="real-contract-tag" data-client-modality="${escapeHTML(clientModality)}">${escapeHTML(core.CLIENT_MODALITIES[clientModality])}</span>
         <span class="real-service-type-tag" data-service-type="${serviceType}">${escapeHTML(core.SERVICE_TYPES[serviceType])}</span>
         <span class="real-priority-tag" data-priority="${priority || 'desconhecida'}">${priority ? escapeHTML(core.PRIORITIES[priority]) : 'Prioridade não informada'}</span>${revenueTag}</div>
@@ -1654,6 +1669,16 @@
     const reminderPopupButton = event.target.closest('[data-reminder-popup]');
     if (reminderPopupButton) {
       void onReminderPopupAction(reminderPopupButton.dataset.reminderPopup);
+      return;
+    }
+    const closeButton = event.target.closest('[data-close-os]');
+    if (closeButton) {
+      const card = cards.find(row => String(row.request_id) === closeButton.dataset.closeOs);
+      if (card && authorizedUserId && !savingRequests.has(String(card.request_id))) window.ExpertBlendersClosing?.({
+        card, core,
+        getToken: async () => (await client.auth.getSession()).data?.session?.access_token || '',
+        onFinished: () => loadCards({ silent: true })
+      });
       return;
     }
     const approvalButton=event.target.closest("[data-approval-kanban]");

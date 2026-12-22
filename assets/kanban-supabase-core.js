@@ -26,7 +26,7 @@
   const cardColumnsWithType = Object.freeze([...cardColumns, typeColumn]);
   const solutionColumn = 'solucao_tecnico';
   const newOrderColumns = Object.freeze([
-    'cliente_cidade', 'cliente_estado', 'modalidade_cliente', 'observacoes_operacionais', 'logistica', 'cliente_endereco', 'cliente_cep', 'cliente_id', 'data_prevista_retirada', 'data_prevista_entrega', 'data_prevista_implementacao', 'status_orcamento', 'valor_orcamento', 'forma_pagamento', 'parcelas'
+    'cliente_cidade', 'cliente_estado', 'modalidade_cliente', 'observacoes_operacionais', 'logistica', 'cliente_endereco', 'cliente_cep', 'cliente_id', 'data_prevista_retirada', 'data_prevista_entrega', 'data_prevista_implementacao', 'status_orcamento', 'valor_orcamento', 'forma_pagamento', 'parcelas', 'venda_status', 'venda_numero', 'venda_mensagem', 'venda_em'
   ]);
   const cardColumnsWithSolution = Object.freeze([...cardColumnsWithType, solutionColumn, ...newOrderColumns]);
   const operationalColumns = Object.freeze(cardColumnsWithSolution.filter(column =>
@@ -86,7 +86,9 @@
     status_orcamento: 'Orçamento',
     valor_orcamento: 'Valor do orçamento',
     forma_pagamento: 'Forma de pagamento',
-    parcelas: 'Parcelas'
+    parcelas: 'Parcelas',
+    venda_status: 'Venda no Conta Azul',
+    venda_numero: 'Número da venda'
   });
 
   const clientModalities = Object.freeze({
@@ -96,6 +98,7 @@
   });
   const paymentMethods = Object.freeze({ pix: 'Pix', dinheiro: 'Dinheiro', boleto: 'Boleto', cartao_credito: 'Cartão de crédito' });
   const maxInstallments = 12;
+  const saleStatuses = Object.freeze({ processando: 'Criando venda', criada: 'Venda criada', erro: 'Venda não criada', revisar: 'Conferir no Conta Azul' });
   const legacyAttendanceTypes = Object.freeze({balcao:'Loja',externo:'Locação'});
 
   function formatCurrency(value) {
@@ -120,6 +123,7 @@
     if (field === 'status_orcamento') return budgetStatuses[normalized] || 'Não informado';
     if (field === 'valor_orcamento') return formatCurrency(normalized);
     if (field === 'forma_pagamento') return paymentMethods[normalized] || 'Valor não reconhecido';
+    if (field === 'venda_status') return saleStatuses[normalized] || 'Valor não reconhecido';
     if (field === 'parcelas') return /^\d+$/.test(normalized) ? `${normalized}x` : 'Valor não reconhecido';
     return normalized;
   }
@@ -374,6 +378,17 @@
     if (!method) return 'Não informado';
     const label = paymentMethods[method] || 'Valor não reconhecido';
     return method === 'cartao_credito' && installments ? `${label} · ${installments}x` : label;
+  }
+
+  // O que falta no card para o botão "Encerrar" gerar a venda. O banco confere tudo de novo.
+  function closingPendencies(card) {
+    const missing = [];
+    if (card?.status_orcamento !== 'aprovado') missing.push('orçamento aprovado');
+    if (!(Number(card?.valor_orcamento) > 0)) missing.push('valor do orçamento');
+    if (!Object.prototype.hasOwnProperty.call(paymentMethods, card?.forma_pagamento ?? '')) missing.push('forma de pagamento');
+    else if (card.forma_pagamento === 'cartao_credito' && !card.parcelas) missing.push('parcelas no cartão');
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(card?.cliente_id ?? ''))) missing.push('cliente vinculado ao Conta Azul');
+    return Object.freeze(missing);
   }
 
   // Lembretes pessoais: o painel trabalha no horário de Brasília (UTC-3, sem horário de verão desde 2019).
@@ -668,6 +683,8 @@
     MAX_INSTALLMENTS: maxInstallments,
     REMINDER_TABLE: 'expert_blenders_os_lembretes',
     paymentLabel,
+    SALE_STATUSES: saleStatuses,
+    closingPendencies,
     reminderLocalToIso,
     reminderIsoToLocal,
     formatReminderTime,
