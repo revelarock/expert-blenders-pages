@@ -63,6 +63,7 @@
 
   const historyActions = Object.freeze({ atualizado: 'Atualização da OS' });
   const budgetStatuses = Object.freeze({
+    aguardando_orcamento: 'Aguardando Orçamento',
     aguardando_aprovacao: 'Aguardando Aprovação',
     aprovado: 'Aprovado',
     rejeitado: 'Rejeitado'
