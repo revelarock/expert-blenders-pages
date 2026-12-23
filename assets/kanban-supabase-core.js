@@ -196,7 +196,7 @@
     return Number.isFinite(time) ? time : null;
   }
 
-  function selectLatestWhatsAppStatuses(rows, requestIds, expectedInstance) {
+  function selectLatestWhatsAppStatuses(rows, requestIds, expectedInstances) {
     const requestedIds = [...new Set((Array.isArray(requestIds) ? requestIds : [])
       .filter(value => typeof value === 'string')
       .map(value => value.trim())
@@ -206,7 +206,7 @@
 
     for (const row of Array.isArray(rows) ? rows : []) {
       if (!row || typeof row !== 'object' || Array.isArray(row)
-        || row.instance_name !== expectedInstance
+        || ![].concat(expectedInstances).includes(row.instance_name)
         || typeof row.message_id !== 'string' || !row.message_id.trim()
         || typeof row.request_id !== 'string' || !row.request_id.trim()) continue;
       const requestId = row.request_id.trim();

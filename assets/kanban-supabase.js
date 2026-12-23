@@ -16,7 +16,8 @@
   const REMINDER_CHECK_MS = 15000;
   const REMINDER_SNOOZE_MS = 10 * 60 * 1000;
   const WHATSAPP_STATUS_TABLE = 'expert_blenders_whatsapp_status';
-  const WHATSAPP_STATUS_INSTANCE = 'SmartTest';
+  // SmartTest fica para o histórico; os envios novos saem pela Blender Suporte.
+  const WHATSAPP_STATUS_INSTANCES = ['Blender Suporte', 'SmartTest'];
   const WHATSAPP_STATUS_COLUMNS = 'instance_name,message_id,request_id,status,status_at,registered_at';
   const WHATSAPP_REQUEST_ID_BATCH_SIZE = 100;
 
@@ -1174,14 +1175,14 @@
         const { data, error } = await client
           .from(WHATSAPP_STATUS_TABLE)
           .select(WHATSAPP_STATUS_COLUMNS)
-          .eq('instance_name', WHATSAPP_STATUS_INSTANCE)
+          .in('instance_name', WHATSAPP_STATUS_INSTANCES)
           .in('request_id', batch);
         if (!isWhatsAppSnapshotCurrent(snapshot)) return;
         if (error) throw error;
         if (Array.isArray(data)) rows.push(...data);
       }
       if (!isWhatsAppSnapshotCurrent(snapshot)) return;
-      whatsappStatuses = core.selectLatestWhatsAppStatuses(rows, requestIds, WHATSAPP_STATUS_INSTANCE);
+      whatsappStatuses = core.selectLatestWhatsAppStatuses(rows, requestIds, WHATSAPP_STATUS_INSTANCES);
       whatsappStatusState = 'ready';
       render();
     } catch {
