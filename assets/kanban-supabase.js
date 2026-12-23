@@ -1750,7 +1750,9 @@
   document.addEventListener('drop', onDrop);
   document.addEventListener('dragend', onDragEnd);
   window.addEventListener('hashchange', routeChanged);
-  if (document.readyState === 'loading') {
+  // Espera o app.js montar a página (DOMContentLoaded); com a SDK em cache, o painel ficava
+  // pronto antes e a tela travava em "Inicializando acesso protegido".
+  if (document.readyState !== 'complete') {
     document.addEventListener('DOMContentLoaded', routeChanged, { once: true });
   } else {
     routeChanged();
