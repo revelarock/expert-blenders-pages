@@ -5,7 +5,7 @@
 .logistics-summary article { display: grid; gap: 7px; border: 1px solid #e5e8ec; border-radius: 10px; background: #fff; padding: 15px; }
 .logistics-summary span { color: #7d8997; font-size: .72rem; }
 .logistics-summary strong { color: #304760; font-size: 1.6rem; line-height: 1; }
-.logistics-filters { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(130px, .8fr) minmax(160px, 1fr) minmax(180px, 1.1fr) minmax(180px, 1.3fr) auto; align-items: end; gap: 10px; margin: 18px 0 22px; }
+.logistics-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; gap: 10px; margin: 18px 0 22px; }
 .logistics-filters label, .logistics-status, .logistics-notes { display: grid; gap: 6px; color: #697687; font-size: .7rem; font-weight: 700; }
 .logistics-filters select, .logistics-filters input, .logistics-status select, .logistics-notes textarea { min-width: 0; width: 100%; border: 1px solid #dfe4e9; border-radius: 8px; background: #fff; color: #344258; font: inherit; padding: 10px 11px; }
 .logistics-filters select:focus, .logistics-filters input:focus, .logistics-status select:focus, .logistics-notes textarea:focus { outline: 3px solid #4284c426; border-color: #598bb4; }
