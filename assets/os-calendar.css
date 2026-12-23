@@ -9,7 +9,7 @@
 .os-calendar-agenda h4{font-size:.9rem;margin:12px 0 4px}
 .os-calendar-day .os-calendar-count{font-size:1rem}.os-calendar-day .os-calendar-count em{display:none}
 /* Cores por tipo. Vermelho fica só para feriados e aniversários de cidades. */
-.os-calendar .is-impl{color:#8a4b00}.os-calendar .is-appointment{color:#166534}.os-calendar .is-reminder{color:#6d28d9}.os-calendar .is-holiday-title{color:#b42318}
+.os-calendar .is-impl{color:#8a4b00}.os-calendar .is-appointment{color:#166534}.os-calendar .is-reminder{color:#3b2a00}.os-calendar .is-holiday-title{color:#b42318}
 .os-calendar-legend{flex-wrap:wrap}
 .os-calendar .os-calendar-day.is-holiday,#real-kanban-root .os-calendar .os-calendar-day.is-holiday{background:#fdecea;border-color:#d92d20}
 .os-calendar .os-calendar-day.is-holiday b,.os-calendar .os-calendar-holiday{color:#b42318}
@@ -27,3 +27,7 @@
 .agenda-form input,.agenda-form textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbb69e;border-radius:6px;background:#fff;color:inherit;font:inherit;font-size:1rem;font-weight:400}
 .agenda-form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
 @media(max-width:650px){.os-calendar-holiday{display:none}.os-calendar-day .os-calendar-count{margin-right:5px;font-size:.85rem}}
+/* Lembretes em amarelo: fundo amarelo com número escuro, porque texto amarelo não se lê no fundo claro. */
+.os-calendar-day .os-calendar-count.is-reminder{background:#facc15;border-radius:6px;padding:0 6px}
+.os-calendar-legend .os-calendar-count.is-reminder::before{background:#facc15;box-shadow:0 0 0 1px #a16207}
+.os-calendar-agenda h4.is-reminder{width:fit-content;background:#facc15;border-radius:6px;padding:2px 8px}

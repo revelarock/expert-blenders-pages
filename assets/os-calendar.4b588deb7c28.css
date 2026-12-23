@@ -1,0 +1,33 @@
+.os-calendar{margin:20px 0;padding:20px;border:1px solid #ccd9df;border-radius:14px;background:#fff;color:#183346}
+.os-calendar header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:16px}.os-calendar h2{font-size:1.25rem;margin:0 0 6px}.os-calendar p{font-size:.875rem;margin:5px 0}.os-calendar label{font-size:.875rem}.os-calendar input{display:block;padding:9px;border:1px solid #a6b8c4;border-radius:6px}
+.os-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.os-calendar-grid>strong{text-align:center;font-size:.875rem;padding:8px 0}.os-calendar-day{min-height:76px;border:1px solid #d6e0e5;border-radius:6px;background:#f8fbfc;color:#20384d;padding:8px;text-align:left;cursor:pointer}.os-calendar-day b{display:block;font-size:1rem}.os-calendar-day span{display:block;font-size:.8rem;margin-top:7px;overflow-wrap:anywhere}.os-calendar-day.has-events{background:#def1ed;border-color:#327d71}.os-calendar-day[aria-pressed=true]{outline:3px solid #19677b;outline-offset:-3px}.os-calendar-agenda{padding-top:16px}.os-calendar-agenda h3{font-size:1rem}
+@media(max-width:650px){.os-calendar{padding:10px}.os-calendar header{align-items:flex-start;flex-direction:column}.os-calendar-grid{gap:3px}.os-calendar-day{padding:4px;min-height:65px}.os-calendar-day span{font-size:.7rem}}
+/* Contagens: implementações em vermelho, entregas em azul. */
+.os-calendar .is-impl{color:#b42318}.os-calendar .is-delivery{color:#1d4ed8}
+.os-calendar-day .os-calendar-count{display:inline-block;font-weight:700;margin:7px 10px 0 0;white-space:nowrap}
+.os-calendar-legend{display:flex;gap:14px;font-weight:600}.os-calendar-legend .os-calendar-count::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:middle}
+.os-calendar-agenda h4{font-size:.9rem;margin:12px 0 4px}
+.os-calendar-day .os-calendar-count{font-size:1rem}.os-calendar-day .os-calendar-count em{display:none}
+/* Cores por tipo. Vermelho fica só para feriados e aniversários de cidades. */
+.os-calendar .is-impl{color:#8a4b00}.os-calendar .is-appointment{color:#166534}.os-calendar .is-reminder{color:#3b2a00}.os-calendar .is-holiday-title{color:#b42318}
+.os-calendar-legend{flex-wrap:wrap}
+.os-calendar .os-calendar-day.is-holiday,#real-kanban-root .os-calendar .os-calendar-day.is-holiday{background:#fdecea;border-color:#d92d20}
+.os-calendar .os-calendar-day.is-holiday b,.os-calendar .os-calendar-holiday{color:#b42318}
+.os-calendar-holiday{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.72rem;line-height:1.25;margin-top:3px}
+.agenda-add{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.agenda-item{padding:8px 0;border-bottom:1px solid #ece3d7}.agenda-item.is-done .agenda-title{text-decoration:line-through}
+.agenda-note{white-space:pre-wrap;overflow-wrap:anywhere}.agenda-title{overflow-wrap:anywhere}
+.agenda-actions{display:flex;flex-wrap:wrap;gap:6px}
+.agenda-actions button,.agenda-notice button{min-height:32px;padding:4px 10px;border:1px solid #cbb69e;border-radius:6px;background:#fff;color:inherit;font:inherit;font-size:.8rem;cursor:pointer}
+.agenda-notice[data-tone=error]{color:#b42318}.agenda-notice[data-tone=success]{color:#166534}
+.agenda-dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:20px;border:0;border-radius:14px;background:#fff;color:#2b1d14;overflow:auto}
+.agenda-dialog::backdrop{background:rgb(25 18 12 / 45%)}
+.agenda-form{display:grid;gap:12px}.agenda-form h3,.agenda-form p{margin:0}.agenda-form p{font-size:.9rem}
+.agenda-form label{display:grid;gap:4px;font-size:.875rem;font-weight:600}
+.agenda-form input,.agenda-form textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbb69e;border-radius:6px;background:#fff;color:inherit;font:inherit;font-size:1rem;font-weight:400}
+.agenda-form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+@media(max-width:650px){.os-calendar-holiday{display:none}.os-calendar-day .os-calendar-count{margin-right:5px;font-size:.85rem}}
+/* Lembretes em amarelo: fundo amarelo com número escuro, porque texto amarelo não se lê no fundo claro. */
+.os-calendar-day .os-calendar-count.is-reminder{background:#facc15;border-radius:6px;padding:0 6px}
+.os-calendar-legend .os-calendar-count.is-reminder::before{background:#facc15;box-shadow:0 0 0 1px #a16207}
+.os-calendar-agenda h4.is-reminder{width:fit-content;background:#facc15;border-radius:6px;padding:2px 8px}
