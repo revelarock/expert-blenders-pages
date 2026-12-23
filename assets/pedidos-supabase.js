@@ -81,6 +81,7 @@
     loginBusy = false; renderLogin();
   });
   function renderLogin() {
+    window.BlendersCalendar?.disconnect?.();
     const error = feedback ? `<div class="real-message" data-tone="${loginNoticeTone}" role="${loginNoticeTone==='error'?'alert':'status'}">${esc(feedback)}</div>` : '';
     shell(`<section class="orders-login-card"><div><span class="real-mode-label">Acesso restrito · Banco de dados</span><h2>Entrar no painel de OS</h2><p>Use sua conta autorizada. As ações disponíveis seguem as permissões do seu perfil.</p></div>${error}<form class="orders-login-form" id="orders-login-form" autocomplete="on"><label for="orders-login-email">Email<input id="orders-login-email" name="email" type="email" placeholder="voce@empresa.com.br" autocomplete="username" value="${esc(loginEmail)}" required></label><label for="orders-login-password">Senha<span class="pw-field"><input id="orders-login-password" name="password" type="password" autocomplete="current-password" required>${window.BlendersPasswordToggle?.() || ''}</span></label><button class="pw-forgot" type="button" id="orders-forgot-password" ${loginBusy?'disabled':''}>Esqueci minha senha</button><button class="button" type="submit" ${loginBusy?'disabled':''}>${loginBusy?'Validando…':'Entrar'}</button></form><p class="orders-login-help">O acesso é individual e limitado às permissões do seu perfil.</p></section>`);
   }
@@ -203,7 +204,7 @@
     ordersOnlyUser = profile?.role === 'client_user' && profile?.client_slug === 'expert-blenders';
     canManageOrders = isGlobalAdmin || isBlenderAdmin || ordersRestrictedAdmin;
     if(profileError||(!isGlobalAdmin&&!isBlenderAdmin&&!ordersRestrictedAdmin&&!ordersOnlyUser)){ordersOnlyUser=false;ordersRestrictedAdmin=false;canManageOrders=false;feedback='Esta conta não tem acesso ao painel de Ordens de Serviço da Expert Blenders.';shell(`<div class="real-message" data-tone="error" role="alert">${esc(feedback)}</div>`);return;}
-    user=data.session.user; await loadCards();
+    user=data.session.user; if(canManageOrders)window.BlendersCalendar?.connect?.(db,user.id);else window.BlendersCalendar?.disconnect?.(); await loadCards();
     clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(active()&&document.visibilityState==='visible'&&!document.activeElement?.matches?.('[data-orders-field]'))void loadCards();},REFRESH_MS);
   }
   document.addEventListener('input',event=>{if(active()&&event.target.id==='orders-search'){const cursor=event.target.selectionStart;searchTerm=event.target.value;render();const input=document.getElementById('orders-search');input?.focus({preventScroll:true});if(input&&cursor!==null)input.setSelectionRange(cursor,cursor);}});

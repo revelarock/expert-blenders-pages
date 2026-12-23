@@ -344,6 +344,7 @@
         reminderNotices.set(requestId, { tone: 'error', text: isPermissionError(error || {}) ? 'Sem permissão para salvar lembretes neste perfil.' : 'Não foi possível salvar o lembrete. Tente novamente.' });
       } else {
         reminders.set(requestId, data);
+        window.BlendersCalendar?.refresh?.();
         reminderDrafts.delete(requestId);
         reminderNotices.set(requestId, { tone: 'success', text: successText });
         ok = true;
@@ -382,7 +383,7 @@
 
   function checkDueReminders() {
     if (state !== 'admin' || reminderState !== 'ready' || !isRealRoute() || !authorizedUserId) return;
-    if (document.getElementById('real-reminder-popup')) return;
+    if (document.getElementById('real-reminder-popup') || document.querySelector('dialog[open]')) return;
     const next = core.dueReminders([...reminders.values()])
       .find(row => !reminderPopupShown.has(`${row.id}|${row.lembrar_em}`) && !reminderSaving.has(String(row.request_id)));
     if (next) showReminderPopup(next);
@@ -788,6 +789,7 @@
     if (!isRealRoute()) return;
     const host = document.getElementById('real-kanban-root');
     if (!host) return;
+    if (['signedOut', 'denied', 'passwordRecovery'].includes(state)) window.BlendersCalendar?.disconnect?.();
     if (state === 'idle' || state === 'loadingSdk') {
       host.innerHTML = loadingHTML(state === 'loadingSdk' ? 'Carregando SDK e verificando sessão…' : 'Inicializando acesso…');
     } else if (state === 'signedOut') {
@@ -803,6 +805,7 @@
     } else if (state === 'loadError') {
       host.innerHTML = errorHTML();
     } else if (state === 'admin') {
+      window.BlendersCalendar?.connect?.(client, authorizedUserId);
       const view = captureView(host);
       host.innerHTML = boardHTML();
       restoreView(host, view);

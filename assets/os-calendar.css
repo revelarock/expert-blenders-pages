@@ -8,3 +8,22 @@
 .os-calendar-legend{display:flex;gap:14px;font-weight:600}.os-calendar-legend .os-calendar-count::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:middle}
 .os-calendar-agenda h4{font-size:.9rem;margin:12px 0 4px}
 .os-calendar-day .os-calendar-count{font-size:1rem}.os-calendar-day .os-calendar-count em{display:none}
+/* Cores por tipo. Vermelho fica só para feriados e aniversários de cidades. */
+.os-calendar .is-impl{color:#8a4b00}.os-calendar .is-appointment{color:#166534}.os-calendar .is-reminder{color:#6d28d9}.os-calendar .is-holiday-title{color:#b42318}
+.os-calendar-legend{flex-wrap:wrap}
+.os-calendar .os-calendar-day.is-holiday,#real-kanban-root .os-calendar .os-calendar-day.is-holiday{background:#fdecea;border-color:#d92d20}
+.os-calendar .os-calendar-day.is-holiday b,.os-calendar .os-calendar-holiday{color:#b42318}
+.os-calendar-holiday{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.72rem;line-height:1.25;margin-top:3px}
+.agenda-add{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.agenda-item{padding:8px 0;border-bottom:1px solid #ece3d7}.agenda-item.is-done .agenda-title{text-decoration:line-through}
+.agenda-note{white-space:pre-wrap;overflow-wrap:anywhere}.agenda-title{overflow-wrap:anywhere}
+.agenda-actions{display:flex;flex-wrap:wrap;gap:6px}
+.agenda-actions button,.agenda-notice button{min-height:32px;padding:4px 10px;border:1px solid #cbb69e;border-radius:6px;background:#fff;color:inherit;font:inherit;font-size:.8rem;cursor:pointer}
+.agenda-notice[data-tone=error]{color:#b42318}.agenda-notice[data-tone=success]{color:#166534}
+.agenda-dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:20px;border:0;border-radius:14px;background:#fff;color:#2b1d14;overflow:auto}
+.agenda-dialog::backdrop{background:rgb(25 18 12 / 45%)}
+.agenda-form{display:grid;gap:12px}.agenda-form h3,.agenda-form p{margin:0}.agenda-form p{font-size:.9rem}
+.agenda-form label{display:grid;gap:4px;font-size:.875rem;font-weight:600}
+.agenda-form input,.agenda-form textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbb69e;border-radius:6px;background:#fff;color:inherit;font:inherit;font-size:1rem;font-weight:400}
+.agenda-form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+@media(max-width:650px){.os-calendar-holiday{display:none}.os-calendar-day .os-calendar-count{margin-right:5px;font-size:.85rem}}
