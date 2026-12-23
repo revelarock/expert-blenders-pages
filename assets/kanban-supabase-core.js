@@ -97,7 +97,7 @@
     avulso: 'Avulso',
     contrato_ativo: 'Contrato ativo'
   });
-  const paymentMethods = Object.freeze({ pix: 'Pix', dinheiro: 'Dinheiro', boleto: 'Boleto', cartao_credito: 'Cartão de crédito' });
+  const paymentMethods = Object.freeze({ pix: 'Pix', dinheiro: 'Dinheiro', boleto: 'Boleto', cartao_credito: 'Cartão de crédito', cartao_debito: 'Cartão de débito' });
   const maxInstallments = 12;
   const saleStatuses = Object.freeze({ processando: 'Criando venda', criada: 'Venda criada', erro: 'Venda não criada', revisar: 'Conferir no Conta Azul' });
   const legacyAttendanceTypes = Object.freeze({balcao:'Loja',externo:'Locação'});
