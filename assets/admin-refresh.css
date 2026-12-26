@@ -95,3 +95,6 @@
 /* Atalho de encerrar com o card fechado; aberto, o botão fica junto dos outros. */
 .real-card-quick-close { margin-top: 12px; }
 .real-card-disclosure[open] ~ .real-card-quick-close { display: none; }
+/* Aviso de versão nova do painel. */
+.new-version-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 16px; border: 2px solid #1c6b45; border-radius: 14px; background: #fff; color: #24160f; font-weight: 600; box-shadow: 0 8px 28px rgba(36, 22, 15, .25); }
+.new-version-banner .button { padding: 10px 18px; border-radius: 999px; font-size: 14px; letter-spacing: 0; text-transform: none; }

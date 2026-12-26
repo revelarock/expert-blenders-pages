@@ -1,0 +1,100 @@
+/* Painel de OS: identidade Expert Blenders (espresso, creme, cobre) e leitura mais fácil. */
+#real-kanban-root {
+  --eb-espresso: #24160f;
+  --eb-ink: #3a2a20;
+  --eb-muted: #6b5d52;
+  --eb-copper: #a8642f;
+  --eb-cream: #f6efe4;
+  --eb-line: #e3d8ca;
+  color: var(--eb-ink);
+  font-family: Inter, system-ui, sans-serif;
+}
+#real-kanban-root h1, #real-kanban-root h2, #real-kanban-root h3 { font-family: Poppins, system-ui, sans-serif; }
+#real-kanban-root .real-board-heading h1, #real-kanban-root .real-card h4, #real-kanban-root .real-os-number { color: var(--eb-espresso); }
+
+/* Botões: sem caixa alta espaçada, tamanho legível, formato pílula como no site. */
+#real-kanban-root .button {
+  text-transform: none; letter-spacing: 0; font-size: .9rem; font-weight: 600;
+  border-radius: 999px; min-height: 40px; padding: 0 16px; font-family: Inter, system-ui, sans-serif;
+}
+#real-kanban-root .button-small { font-size: .85rem; min-height: 38px; }
+#real-kanban-root .button-outline { border: 1.5px solid #cbb69e; background: #fff; color: var(--eb-espresso); }
+#real-kanban-root .button-outline:hover:not(:disabled) { border-color: var(--eb-copper); background: var(--eb-cream); }
+#real-kanban-root .button:not(.button-outline) { background: var(--eb-espresso); border-color: var(--eb-espresso); color: #fff; }
+.real-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+
+/* Abas e foco: cores da marca no lugar do azul. */
+#real-kanban-root .real-queue-tab.is-active,
+#real-kanban-root .real-queue-tab[data-real-service-type-filter="manutencao"].is-active,
+#real-kanban-root .real-queue-tab[data-real-service-type-filter="implementacao"].is-active { background: var(--eb-espresso); border-color: var(--eb-espresso); color: #fff; }
+#real-kanban-root .real-queue-tab:hover { border-color: var(--eb-copper); }
+#real-kanban-root input:focus, #real-kanban-root select:focus, #real-kanban-root textarea:focus { outline: 3px solid #a8642f33; border-color: var(--eb-copper); }
+#real-kanban-root :focus-visible { outline-color: #a8642f99; }
+#real-kanban-root .real-disclosure-action { background: var(--eb-cream); border-color: var(--eb-line); color: var(--eb-espresso); }
+
+/* O resumo "Distribuição atual" repetia os números das abas: fica só para leitores de tela. */
+#real-kanban-root .real-queue-summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Card fechado: o essencial à vista. */
+.real-compact-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.real-compact-client { color: var(--eb-espresso, #24160f); font-weight: 600; font-size: .9rem; line-height: 1.35; }
+.real-compact-equipment { color: var(--eb-muted, #6b5d52); font-size: .8rem; line-height: 1.4; }
+.real-compact-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.real-compact-date { color: var(--eb-muted, #6b5d52); font-size: .75rem; }
+.real-compact-dates { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.real-compact-dates .real-compact-date { font-size: .8rem; }
+.real-compact-dates strong { color: var(--eb-espresso, #3b2a20); font-weight: 600; }
+.real-compact-dates [data-empty="true"] strong { color: var(--eb-muted, #6b5d52); font-weight: 400; font-style: italic; }
+.real-compact-priority { border-radius: 999px; padding: 1px 8px; font-size: .7rem; font-weight: 700; line-height: 1.5; color: #fff; background: #8c7b6b; }
+
+/* Prioridade: a média deixa de ser azul; cor sempre acompanhada de texto. */
+.real-card[data-priority="media"] { background: #faf6f0; border-color: #8c7b6b; }
+.real-compact-priority[data-priority="baixa"], .real-priority-legend-item[data-priority="baixa"]::before { background: #32924e; }
+.real-compact-priority[data-priority="media"], .real-priority-legend-item[data-priority="media"]::before { background: #8c7b6b; }
+.real-compact-priority[data-priority="alta"], .real-priority-legend-item[data-priority="alta"]::before { background: #b86a0c; }
+.real-compact-priority[data-priority="urgente"], .real-priority-legend-item[data-priority="urgente"]::before { background: #c51f32; }
+.real-priority-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-left: auto; color: var(--eb-muted, #6b5d52); font-size: .8rem; }
+.real-priority-legend-title { font-weight: 600; }
+.real-priority-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.real-priority-legend-item::before { content: ""; width: 12px; height: 12px; border-radius: 3px; }
+
+/* Calendário mensal: mesma paleta. */
+#real-kanban-root .os-calendar { border-color: var(--eb-line); color: var(--eb-ink); }
+#real-kanban-root .os-calendar-day { background: #fdfaf6; border-color: #ece3d7; color: var(--eb-ink); }
+#real-kanban-root .os-calendar-day.has-events { background: #f3e3d1; border-color: var(--eb-copper); }
+#real-kanban-root .os-calendar-day[aria-pressed=true] { outline-color: var(--eb-copper); }
+#real-kanban-root .os-calendar input { border-color: #cbb69e; }
+
+/* Arrastar entre colunas. */
+.real-card[draggable="true"] { cursor: grab; }
+.real-card.is-dragging { opacity: .5; cursor: grabbing; }
+.real-column.is-drop-target { outline: 3px dashed var(--eb-copper, #a8642f); outline-offset: -3px; background: #fbf3ea; }
+
+@media (max-width: 700px) { .real-priority-legend { margin-left: 0; } }
+
+/* Etiquetas que ainda usavam azul. */
+.real-compact-client-modality[data-client-modality="avulso"], .real-contract-tag[data-client-modality="avulso"] { background: #f6ece1; color: #8a4f22; }
+.real-service-type-tag[data-service-type="implementacao"] { border-color: #ecd9c4; background: #fbf3ea; color: #8a4f22; }
+#real-kanban-root .real-queue-tab[data-real-service-type-filter="implementacao"], #real-kanban-root .real-queue-tab[data-orders-type="implementacao"] { border-bottom-color: #c99a6b; }
+
+/* Campo de senha com botão de olho e link "Esqueci minha senha" (logins do painel) */
+.pw-field { position: relative; display: block; }
+.pw-field input { width: 100%; padding-right: 46px !important; }
+.pw-toggle { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: #5d6978; cursor: pointer; }
+.pw-toggle:hover { background: #f1f3f5; color: #26374a; }
+.pw-toggle:focus-visible { outline: 3px solid #4284c466; outline-offset: 1px; }
+.pw-forgot { justify-self: start; margin-top: -6px; padding: 2px 0; border: 0; background: none; color: #8a5a3c; font: inherit; font-size: .85rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.pw-forgot:hover { color: #5c3a24; }
+.pw-forgot:disabled { opacity: .6; cursor: wait; }
+.orders-login-form .pw-forgot { grid-column: 1 / -1; margin-top: 0; }
+.real-message[data-tone="success"] { border-color: #cfe6d4; background: #f3fbf5; color: #2f6b3d; }
+
+/* Avulso x Contrato ativo: etiqueta cheia, para distinguir o card sem abrir. */
+.real-card .real-compact-client-modality[data-client-modality="avulso"], .real-card .real-contract-tag[data-client-modality="avulso"] { background: #8a4f22; border-color: #8a4f22; color: #fff; }
+.real-card .real-compact-client-modality[data-client-modality="contrato_ativo"], .real-card .real-contract-tag[data-client-modality="contrato_ativo"] { background: #1c6b45; border-color: #1c6b45; color: #fff; }
+/* Atalho de encerrar com o card fechado; aberto, o botão fica junto dos outros. */
+.real-card-quick-close { margin-top: 12px; }
+.real-card-disclosure[open] ~ .real-card-quick-close { display: none; }
+/* Aviso de versão nova do painel. */
+.new-version-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 16px; border: 2px solid #1c6b45; border-radius: 14px; background: #fff; color: #24160f; font-weight: 600; box-shadow: 0 8px 28px rgba(36, 22, 15, .25); }
+.new-version-banner .button { padding: 10px 18px; border-radius: 999px; font-size: 14px; letter-spacing: 0; text-transform: none; }
