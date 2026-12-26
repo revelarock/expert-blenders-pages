@@ -26,7 +26,7 @@
   const cardColumnsWithType = Object.freeze([...cardColumns, typeColumn]);
   const solutionColumn = 'solucao_tecnico';
   const newOrderColumns = Object.freeze([
-    'cliente_cidade', 'cliente_estado', 'modalidade_cliente', 'observacoes_operacionais', 'logistica', 'cliente_endereco', 'cliente_cep', 'cliente_id', 'data_prevista_retirada', 'data_prevista_entrega', 'data_prevista_implementacao', 'status_orcamento', 'valor_orcamento', 'forma_pagamento', 'parcelas', 'venda_status', 'venda_numero', 'venda_mensagem', 'venda_em'
+    'cliente_cidade', 'cliente_estado', 'modalidade_cliente', 'observacoes_operacionais', 'logistica', 'cliente_endereco', 'cliente_cep', 'cliente_id', 'data_prevista_retirada', 'data_prevista_entrega', 'data_prevista_implementacao', 'status_orcamento', 'valor_orcamento', 'forma_pagamento', 'parcelas', 'venda_status', 'venda_numero', 'venda_mensagem', 'venda_em', 'encerramento_status', 'encerramento_mensagem', 'encerramento_em'
   ]);
   const cardColumnsWithSolution = Object.freeze([...cardColumnsWithType, solutionColumn, ...newOrderColumns]);
   const operationalColumns = Object.freeze(cardColumnsWithSolution.filter(column =>
@@ -89,6 +89,7 @@
     forma_pagamento: 'Forma de pagamento',
     parcelas: 'Parcelas',
     venda_status: 'Venda no Conta Azul',
+    encerramento_status: 'Encerramento na Conta Azul',
     venda_numero: 'Número da venda'
   });
 
@@ -99,6 +100,7 @@
   });
   const paymentMethods = Object.freeze({ pix: 'Pix', dinheiro: 'Dinheiro', boleto: 'Boleto', cartao_credito: 'Cartão de crédito', cartao_debito: 'Cartão de débito' });
   const maxInstallments = 12;
+  const contractCloseStatuses = Object.freeze({ processando: 'Robô encerrando a OS na Conta Azul', concluida: 'OS concluída na Conta Azul', erro: 'OS não encerrada pelo robô' });
   const saleStatuses = Object.freeze({ processando: 'Criando venda', criada: 'Venda criada', erro: 'Venda não criada', revisar: 'Conferir no Conta Azul' });
   const legacyAttendanceTypes = Object.freeze({balcao:'Loja',externo:'Locação'});
 
@@ -124,6 +126,7 @@
     if (field === 'status_orcamento') return budgetStatuses[normalized] || 'Não informado';
     if (field === 'valor_orcamento') return formatCurrency(normalized);
     if (field === 'forma_pagamento') return paymentMethods[normalized] || 'Valor não reconhecido';
+    if (field === 'encerramento_status') return contractCloseStatuses[normalized] || 'Valor não reconhecido';
     if (field === 'venda_status') return saleStatuses[normalized] || 'Valor não reconhecido';
     if (field === 'parcelas') return /^\d+$/.test(normalized) ? `${normalized}x` : 'Valor não reconhecido';
     return normalized;
@@ -384,6 +387,7 @@
   // O que falta no card para o botão "Encerrar" gerar a venda. O banco confere tudo de novo.
   function closingPendencies(card) {
     const missing = [];
+    if (card?.modalidade_cliente !== 'avulso') missing.push('modalidade Avulso');
     if (card?.status_orcamento !== 'aprovado') missing.push('orçamento aprovado');
     if (!(Number(card?.valor_orcamento) > 0)) missing.push('valor do orçamento');
     if (!Object.prototype.hasOwnProperty.call(paymentMethods, card?.forma_pagamento ?? '')) missing.push('forma de pagamento');
@@ -685,6 +689,7 @@
     REMINDER_TABLE: 'expert_blenders_os_lembretes',
     paymentLabel,
     SALE_STATUSES: saleStatuses,
+    CONTRACT_CLOSE_STATUSES: contractCloseStatuses,
     closingPendencies,
     reminderLocalToIso,
     reminderIsoToLocal,

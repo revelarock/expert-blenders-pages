@@ -9,6 +9,8 @@
     sem_permissao: 'Seu usuário não tem permissão para encerrar OS. Nenhuma venda foi criada.',
     dados_mudaram: 'O valor ou o pagamento mudou enquanto esta janela estava aberta. Feche, confira o card e tente de novo. Nenhuma venda foi criada.',
     orcamento_nao_aprovado: 'O orçamento desta OS não está aprovado. Nenhuma venda foi criada.',
+    contrato_ativo: 'Este card é de contrato ativo: a OS não gera venda. Nenhuma venda foi criada.',
+    sem_modalidade: 'Falta marcar a modalidade do chamado como Avulso. Nenhuma venda foi criada.',
     sem_valor: 'Falta o valor do orçamento. Nenhuma venda foi criada.',
     sem_pagamento: 'Falta a forma de pagamento ou o número de parcelas. Nenhuma venda foi criada.',
     sem_cliente: 'Este card não está vinculado a um cliente do Conta Azul. Nenhuma venda foi criada.',
