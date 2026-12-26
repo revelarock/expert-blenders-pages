@@ -255,41 +255,8 @@
         ${method === 'cartao_credito' ? `<label>Parcelas no cartão<select data-real-field="parcelas" data-request-id="${identity}" aria-label="Parcelas no cartão da OS ${os}" ${disabled ? 'disabled' : ''}><option value="" ${!card.parcelas ? 'selected' : ''}>Selecione</option>${installmentOptions}</select></label>` : ''}`;
   }
 
-  // Avulso gera venda (Encerrar). Contrato ativo nunca gera venda: a OS é encerrada na Conta Azul pelo robô.
-  const CONTRACT_CLOSE_STUCK_MS = 20 * 60 * 1000; // Mesmo prazo do banco para liberar nova tentativa.
-  const contractCloseRunning = card => card.encerramento_status === 'processando' && Date.now() - Date.parse(card.encerramento_em) < CONTRACT_CLOSE_STUCK_MS;
-  function closingButtonHTML(card, identity, disabled) {
-    if (card.modalidade_cliente === 'contrato_ativo') {
-      if (card.encerramento_status === 'concluida' || contractCloseRunning(card)) return '';
-      return `<button class="button button-small" type="button" data-close-contract-os="${identity}" ${disabled ? 'disabled' : ''}>Encerrar na Conta Azul</button>`;
-    }
-    if (['criada', 'processando', 'revisar'].includes(card.venda_status)) return '';
-    return `<button class="button button-small" type="button" data-close-os="${identity}" ${disabled ? 'disabled' : ''}>Encerrar</button>`;
-  }
-
-  function closingStatusHTML(card) {
-    return saleStatusHTML(card) + contractCloseStatusHTML(card);
-  }
-
-  function contractCloseStatusHTML(card) {
-    if (!card.encerramento_status) return '';
-    const label = core.CONTRACT_CLOSE_STATUSES[card.encerramento_status] || 'Situação do encerramento não reconhecida';
-    const tone = { concluida: 'success', processando: 'info' }[card.encerramento_status] || 'error';
-    const detail = card.encerramento_status === 'processando'
-      ? contractCloseRunning(card) ? '. Leva alguns minutos; atualize o quadro para ver o resultado.' : ' há mais de 20 minutos. Confira a OS na Conta Azul; você já pode tentar de novo.'
-      : card.encerramento_mensagem ? `. ${card.encerramento_mensagem}` : '';
-    return `<div class="real-message" data-contract-close-status="${escapeHTML(card.encerramento_status)}" data-tone="${tone}">${escapeHTML(label + detail)}</div>`;
-  }
-
-  function saleStatusHTML(card) {
-    if (!card.venda_status) return '';
-    const label = core.SALE_STATUSES[card.venda_status] || 'Situação da venda não reconhecida';
-    const tone = { criada: 'success', processando: 'info' }[card.venda_status] || 'error';
-    let detail = card.venda_status === 'criada' ? ` nº ${text(card.venda_numero)}` : card.venda_mensagem ? `. ${card.venda_mensagem}` : '';
-    if (card.venda_status === 'processando') detail = Date.now() - Date.parse(card.venda_em) > 5 * 60 * 1000
-      ? ' há mais de 5 minutos. Confira no Conta Azul se a venda existe antes de criar outra.' : '. Atualize o quadro em instantes.';
-    return `<div class="real-message" data-sale-status="${escapeHTML(card.venda_status)}" data-tone="${tone}">${escapeHTML(label + detail)}</div>`;
-  }
+  // Regras dos botões de encerrar: os-encerrar-botoes.js (mesmas da tela de pedidos).
+  const closing = () => window.ExpertBlendersClosingUI;
 
   function reminderDraft(requestId) {
     const row = reminders.get(requestId);
@@ -500,7 +467,7 @@
           ${reminderCompactHTML(requestId)}<span class="real-compact-assignee"><span>Responsável</span> ${escapeHTML(text(card.responsavel, 'Não atribuído'))}</span></span>
         <span class="real-disclosure-action"><span class="real-disclosure-expand">Expandir</span><span class="real-disclosure-collapse">Recolher</span><span class="real-disclosure-chevron" aria-hidden="true">›</span></span>
       </summary><div class="real-card-content">
-      <div class="real-card-actions"><button class="button button-small button-outline" type="button" data-print-kanban="${identity}">Imprimir OS</button><button class="button button-small button-outline" type="button" data-approval-kanban="${identity}">Pedir aprovação</button>${closingButtonHTML(card, identity, saving || readOnly)}</div>${closingStatusHTML(card)}<div class="real-card-head"><div class="real-card-tags">
+      <div class="real-card-actions"><button class="button button-small button-outline" type="button" data-print-kanban="${identity}">Imprimir OS</button><button class="button button-small button-outline" type="button" data-approval-kanban="${identity}">Pedir aprovação</button>${closing().buttonHTML(card, saving || readOnly)}</div>${closing().statusHTML(card)}<div class="real-card-head"><div class="real-card-tags">
         <span class="real-contract-tag" data-client-modality="${escapeHTML(clientModality)}">${escapeHTML(core.CLIENT_MODALITIES[clientModality])}</span>
         <span class="real-service-type-tag" data-service-type="${serviceType}">${escapeHTML(core.SERVICE_TYPES[serviceType])}</span>
         <span class="real-priority-tag" data-priority="${priority || 'desconhecida'}">${priority ? escapeHTML(core.PRIORITIES[priority]) : 'Prioridade não informada'}</span>${revenueTag}</div>
@@ -561,7 +528,7 @@
         <dt>Atualizada</dt><dd>${escapeHTML(formatDate(card.updated_at))} · BRT</dd>
       </dl></details>
       ${historyHTML(card.historico)}
-      </div></details>
+      </div></details>${closing().quickHTML(card, saving || readOnly)}
     </article>`;
   }
 
@@ -1696,27 +1663,9 @@
       void onReminderPopupAction(reminderPopupButton.dataset.reminderPopup);
       return;
     }
-    const contractCloseButton = event.target.closest('[data-close-contract-os]');
-    if (contractCloseButton) {
-      const card = cards.find(row => String(row.request_id) === contractCloseButton.dataset.closeContractOs);
-      if (card && authorizedUserId && !savingRequests.has(String(card.request_id))) window.ExpertBlendersContractClosing?.({
-        card,
-        getToken: async () => (await client.auth.getSession()).data?.session?.access_token || '',
-        getStatus: async () => (await client.from(core.CARD_TABLE).select('encerramento_status,encerramento_mensagem').eq('request_id', card.request_id).single()).data,
-        onFinished: () => loadCards({ silent: true })
-      });
-      return;
-    }
-    const closeButton = event.target.closest('[data-close-os]');
-    if (closeButton) {
-      const card = cards.find(row => String(row.request_id) === closeButton.dataset.closeOs);
-      if (card && authorizedUserId && !savingRequests.has(String(card.request_id))) window.ExpertBlendersClosing?.({
-        card, core,
-        getToken: async () => (await client.auth.getSession()).data?.session?.access_token || '',
-        onFinished: () => loadCards({ silent: true })
-      });
-      return;
-    }
+    if (closing().handleClick(event, {
+      cards, client, allowed: card => Boolean(authorizedUserId) && !savingRequests.has(String(card.request_id)), onFinished: () => loadCards({ silent: true })
+    })) return;
     const approvalButton=event.target.closest("[data-approval-kanban]");
     if(approvalButton){const card=cards.find(row=>String(row.request_id)===approvalButton.dataset.approvalKanban);if(authorizedUserId&&card){const {data,error}=await client.from(core.CARD_TABLE).select('whatsapp_number,email,contact_name').eq('request_id',card.request_id).eq('numero_os',card.numero_os).single();if(error){window.alert('Não foi possível carregar o contato do cliente. Atualize o quadro e tente novamente.');return;}window.ExpertBlendersApproval?.({...card,...data});}return;}
     const printButton=event.target.closest("[data-print-kanban]");

@@ -92,3 +92,6 @@
 /* Avulso x Contrato ativo: etiqueta cheia, para distinguir o card sem abrir. */
 .real-card .real-compact-client-modality[data-client-modality="avulso"], .real-card .real-contract-tag[data-client-modality="avulso"] { background: #8a4f22; border-color: #8a4f22; color: #fff; }
 .real-card .real-compact-client-modality[data-client-modality="contrato_ativo"], .real-card .real-contract-tag[data-client-modality="contrato_ativo"] { background: #1c6b45; border-color: #1c6b45; color: #fff; }
+/* Atalho de encerrar com o card fechado; aberto, o botão fica junto dos outros. */
+.real-card-quick-close { margin-top: 12px; }
+.real-card-disclosure[open] ~ .real-card-quick-close { display: none; }
